@@ -132,6 +132,7 @@ tools/                      developer tooling
 | `mise run ci`                                         | what CI checks: the gate on macOS, `ci:lint` and `ci:test` elsewhere           |
 | `mise run release -- --dry-run --no-ci`               | preview the next release (`GITHUB_TOKEN=$(gh auth token)`)                     |
 | `hk check --all`                                      | every baseline step over the whole repository                                  |
+| `hk test`                                             | the tests of the hk steps themselves (needs the network)                       |
 
 Commits follow Conventional Commits with a sentence-case subject; hk checks the message.
 

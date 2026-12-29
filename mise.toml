@@ -166,6 +166,7 @@ run = '''
   if [ "${usage_fast:-false}" = "true" ]; then exit 0; fi
   cargo build --workspace --release --locked
   hk check --all
+  hk test # the tests of hk.pkl's own steps; pinact's need the network
   cargo deny check
   RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
 '''

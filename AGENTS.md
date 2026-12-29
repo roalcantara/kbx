@@ -59,7 +59,7 @@ mise run gate
 ```
 
 It runs, in order, stopping at the first failure: `cargo nextest run`, `cargo clippy -D warnings`,
-`cargo build --release`, `hk check --all`, `cargo deny check`, `cargo doc -D warnings`.
+`cargo build --release`, `hk check --all`, `hk test`, `cargo deny check`, `cargo doc -D warnings`.
 
 ## Testing expectations
 
