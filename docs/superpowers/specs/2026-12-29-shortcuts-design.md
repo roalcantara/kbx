@@ -1,6 +1,6 @@
 # kbx becomes the shortcuts app — design
 
-- Status: proposed
+- Status: approved (owner, 2026-12-29)
 - Date: 2026-12-29
 - Look and behaviour: settled with the owner on a working mockup, `tmp/design/shortcuts-mockup.html`. It holds real
   shortcuts, so it is not committed. The first task of the plan redraws it with sample data as the approved page.
