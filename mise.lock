@@ -294,10 +294,10 @@ url_api = "https://api.github.com/repos/suzuki-shunsuke/pinact/releases/assets/6
 provenance = "github-attestations"
 
 [[tools."pipx:code-review-graph"]]
-version = "2.3.9"
+version = "2.4.0.1"
 backend = "pipx:code-review-graph"
-specifiers = ["2.3.9"]
-uv = { path = ".mise/locks/pipx-code-review-graph/2.3.9", digest = "sha256:0c58699e2d045e9b893875dde3876f709bdcb8841a2df4feb8fb6f1989f27afd" }
+specifiers = ["2.4.0.1"]
+uv = { path = ".mise/locks/pipx-code-review-graph/2.4.0.1", digest = "sha256:d79c3a59475780e819a818e082fb0d438d29abb8380ec7e0f46f36aa2487be34" }
 
 [[tools."pipx:commit-check"]]
 version = "2.29.0"

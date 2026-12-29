@@ -133,7 +133,7 @@ node = "26.15.1"
 
 # Code graphs for agents (tools/graph/README.md)
 "github:zzet/gortex" = "0.64.15"
-"pipx:code-review-graph" = "2.3.9"
+"pipx:code-review-graph" = "2.4.0.1"
 "pipx:graphifyy" = "0.9.137"
 # Secrets for Graphify's LLM pass (and GITHUB_TOKEN), resolved from password-store (.fnox.toml)
 fnox = "1.55.0"

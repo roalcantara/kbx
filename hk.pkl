@@ -176,7 +176,8 @@ local baseline_steps = new Mapping<String, Step> {
         // As before hk 2.19, which sizes binary files too: docs/guides/design holds two images over the limit.
         allow_binary = false
         // design:shots commits deliberate 2× screenshots (owner, 2026-10-13, O2).
-        exclude = List("tools/design/shots/**")
+        // mise generates the tool locks (owner, 2026-12-29).
+        exclude = List("tools/design/shots/**", ".mise/locks/**")
     }
 
     ["private-key"] = Builtins.detect_private_key
