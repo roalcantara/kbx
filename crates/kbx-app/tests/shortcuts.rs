@@ -596,13 +596,11 @@ fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
 
     update_view(window, &view, cx, |v, window, cx| {
         v.set_filter(Filter::All, window, cx);
-        v.set_pane_for_test(Pane::Move, None, cx);
     });
+    send_key(window, "cmd-e", cx);
     assert_eq!(cx.read(|cx| view.read(cx).footer_keys()), ["Cancel esc"]);
 
-    update_view(window, &view, cx, |v, _, cx| {
-        v.set_pane_for_test(Pane::Move, Some(Keys::parse("ctrl+opt+g").unwrap()), cx);
-    });
+    send_key(window, "ctrl-alt-g", cx);
     assert_eq!(
         cx.read(|cx| view.read(cx).footer_keys()),
         ["Add to Plan ↵", "Cancel esc"]
@@ -1234,4 +1232,338 @@ fn a_theme_previews_and_escape_restores_it(cx: &mut TestAppContext) {
     assert_eq!(colour(), previewed, "↵ keeps it");
     assert!(fs::read_to_string(&preferences).unwrap().contains("theme = "));
     kbx_app::theme::set_active(kbx_app::theme::folder::native());
+}
+
+/// Presses each character of `text`.
+fn type_keys(window: AnyWindowHandle, text: &str, cx: &mut TestAppContext) {
+    for typed in text.chars() {
+        let key = if typed == ' ' {
+            "space".to_owned()
+        } else {
+            typed.to_string()
+        };
+        cx.update_window(window, |_, window, cx| window.press(&key, cx))
+            .unwrap();
+    }
+    cx.run_until_parked();
+}
+
+/// The new keys in the move pane, as text.
+fn new_keys(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Option<String> {
+    cx.read(|cx| {
+        view.read(cx)
+            .moving()
+            .and_then(|m| m.keys.as_ref().map(Keys::to_string))
+    })
+}
+
+/// The move pane's headings.
+fn move_titles(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Vec<String> {
+    cx.read(|cx| view.read(cx).move_sections().into_iter().map(|s| s.title).collect())
+}
+
+fn planned_count(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> usize {
+    cx.read(|cx| view.read(cx).plan().moves().len())
+}
+
+fn read_of(shortcuts: Vec<Shortcut>) -> read::Read {
+    read::Read { shortcuts, skipped: 0 }
+}
+
+/// Ghostty's shortcuts without `gone`.
+fn ghostty_without(gone: &Shortcut) -> Vec<Shortcut> {
+    let mut rows = fixture_sources().remove(&Source::Ghostty).unwrap();
+    rows.retain(|row| row != gone);
+    rows
+}
+
+/// As [`launch_cached`], with the first shortcut (last here) being moved to ⌃⌥M.
+fn launch_moving(cx: &mut TestAppContext) -> (tempfile::TempDir, AnyWindowHandle, Entity<ShortcutsView>, Shortcut) {
+    let (dir, window, view) = launch_cached(cx);
+    let moved = selected_shortcut(&view, cx);
+    send_key(window, "cmd-e", cx);
+    send_key(window, "ctrl-alt-m", cx);
+    (dir, window, view, moved)
+}
+
+#[gpui_kit::test]
+fn cmd_e_captures_the_next_combination(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    send_key(window, "cmd-e", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).pane()), Pane::Move);
+    assert_eq!(new_keys(&view, cx), None);
+
+    send_key(window, "ctrl-alt-m", cx);
+    assert_eq!(new_keys(&view, cx).as_deref(), Some("ctrl+opt+m"));
+    assert_eq!(move_titles(&view, cx), ["Free"]);
+
+    send_key(window, "ctrl-alt-j", cx);
+    assert_eq!(
+        new_keys(&view, cx).as_deref(),
+        Some("ctrl+opt+j"),
+        "the last one counts"
+    );
+}
+
+#[gpui_kit::test]
+fn kbx_own_keys_are_captured_not_run(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let quits = count_quits(window, &view, cx);
+    send_key(window, "cmd-e", cx);
+    for (key, want) in [
+        ("cmd-r", "cmd+r"),
+        ("cmd-k", "cmd+k"),
+        ("cmd-p", "cmd+p"),
+        ("cmd-q", "cmd+q"),
+        ("cmd-e", "cmd+e"),
+        ("cmd-.", "cmd+."),
+        ("shift-cmd-.", "shift+cmd+."),
+        ("cmd-backspace", "cmd+delete"),
+        ("cmd-enter", "cmd+enter"),
+        ("cmd-up", "cmd+up"),
+    ] {
+        send_key(window, key, cx);
+        assert_eq!(new_keys(&view, cx).as_deref(), Some(want));
+        cx.read(|cx| {
+            let v = view.read(cx);
+            assert_eq!(v.pane(), Pane::Move, "{key}");
+            assert!(!v.is_refreshing(), "{key}");
+            assert!(!v.is_actions_open() && !v.is_filter_open(), "{key}");
+        });
+    }
+    assert_eq!(quits.load(Ordering::Relaxed), 0);
+    assert!(app_states(&view, cx).iter().all(|(_, _, collapsed)| !collapsed));
+}
+
+#[gpui_kit::test]
+fn typed_words_are_keys(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    for (text, want) in [
+        ("fn g", Some("fn+g")),
+        ("space s d", Some("space s d")),
+        ("xyzzy", None),
+    ] {
+        send_key(window, "cmd-e", cx);
+        type_keys(window, text, cx);
+        assert_eq!(new_keys(&view, cx).as_deref(), want, "{text}");
+        cx.read(|cx| assert_eq!(view.read(cx).query_text(), "", "the search does not hear it"));
+        if want.is_some() {
+            send_key(window, "escape", cx);
+        }
+    }
+    send_key(window, "enter", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).pane()),
+        Pane::Move,
+        "↵ does nothing without keys"
+    );
+    assert_eq!(planned_count(&view, cx), 0);
+
+    for _ in 0.."xyzzy".len() {
+        send_key(window, "backspace", cx);
+    }
+    type_keys(window, "f5", cx);
+    assert_eq!(new_keys(&view, cx).as_deref(), Some("f5"), "⌫ deleted the text");
+}
+
+#[gpui_kit::test]
+fn enter_plans_and_escape_cancels(cx: &mut TestAppContext) {
+    let (_dir, window, view, moved) = launch_moving(cx);
+    send_key(window, "escape", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).pane()), Pane::None);
+    assert_eq!(planned_count(&view, cx), 0);
+
+    run_action(window, "Move", cx);
+    send_key(window, "ctrl-alt-m", cx);
+    send_key(window, "enter", cx);
+    assert_eq!(selected_shortcut(&view, cx), moved, "it stays selected");
+    let to = Keys::parse("ctrl opt m").unwrap();
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert_eq!(v.plan().target(&moved), Some(&to));
+        assert!(v.is_showing_details());
+        let entry = v.board().entries().iter().find(|e| e.shortcut == moved).unwrap();
+        assert_eq!(entry.keys(), &to, "the row");
+        let Line::App(ghostty) = &v.outline().lines[0] else {
+            panic!("the heading comes first");
+        };
+        assert_eq!(ghostty.totals[3], 1, "the heading");
+        let ctrl_opt = to.chords()[0].mods;
+        assert!(!v.board().free("Ghostty", ctrl_opt).contains(&to), "the free keys");
+    });
+    choose_filter(window, "Planned", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).outline().results), 1, "the filter");
+}
+
+#[gpui_kit::test]
+fn a_clash_is_said_but_allowed(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let moved = selected_shortcut(&view, cx);
+    let taken = cx.read(|cx| {
+        let board = view.read(cx).board();
+        let macos = board.entries().iter().find(|e| {
+            let keys = &e.shortcut.keys;
+            e.shortcut.app == "macOS"
+                && keys.chords().len() == 1
+                && board.contexts().same_result.iter().all(|k| k != keys)
+        });
+        macos.unwrap().shortcut.keys.to_string()
+    });
+    send_key(window, "cmd-e", cx);
+    type_keys(window, &taken.replace('+', " "), cx);
+    assert_eq!(new_keys(&view, cx).as_deref(), Some(taken.as_str()));
+    assert_eq!(move_titles(&view, cx)[0], "Clashes Here");
+    send_key(window, "enter", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).plan().target(&moved).map(Keys::to_string)),
+        Some(taken)
+    );
+}
+
+#[gpui_kit::test]
+fn clicking_a_free_key_uses_it(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    send_key(window, "cmd-e", cx);
+    let free = cx.read(|cx| view.read(cx).moving().unwrap().free[0].clone());
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click(format!("free-{free}"), cx);
+    })
+    .unwrap();
+    assert_eq!(new_keys(&view, cx), Some(free.to_string()));
+    assert_eq!(move_titles(&view, cx), ["Free"]);
+}
+
+#[gpui_kit::test]
+fn escape_cancels_before_anything_else(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let hides = count_hides(window, &view, cx);
+    send_key(window, "enter", cx);
+    send_key(window, "cmd-e", cx);
+    send_key(window, "escape", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).pane()),
+        Pane::Details,
+        "the details were open"
+    );
+    assert_eq!(hides.load(Ordering::Relaxed), 0);
+    enter_query(window, "redo", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).query_text().to_owned()),
+        "redo",
+        "typing searches again"
+    );
+}
+
+#[gpui_kit::test]
+fn a_move_in_progress_survives_a_refresh(cx: &mut TestAppContext) {
+    let (_dir, window, view, moved) = launch_moving(cx);
+
+    let mut rows = fixture_sources().remove(&Source::Ghostty).unwrap();
+    let mut fresh = rows[0].clone();
+    fresh.name = "AAA Fresh".to_owned();
+    fresh.keys = Keys::parse("ctrl+z").unwrap();
+    rows.insert(0, fresh);
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(rows)), cx);
+    update_view(window, &view, cx, |v, window, cx| v.shown(ghostty_seen(), window, cx));
+
+    assert_eq!(new_keys(&view, cx).as_deref(), Some("ctrl+opt+m"));
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert_eq!(v.pane(), Pane::Move);
+        assert_eq!(v.board().entries()[v.moving().unwrap().entry].shortcut, moved);
+    });
+    send_key(window, "enter", cx);
+    assert_eq!(planned_count(&view, cx), 1);
+}
+
+#[gpui_kit::test]
+fn a_range_keeps_its_digits(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    enter_query(window, "go to space", cx);
+    send_key(window, "cmd-e", cx);
+    assert!(cx.read(|cx| view.read(cx).moving().unwrap().free.is_empty()));
+    send_key(window, "ctrl-alt-3", cx);
+    assert_eq!(new_keys(&view, cx).as_deref(), Some("ctrl+opt+1-0"));
+}
+
+#[gpui_kit::test]
+fn a_move_survives_a_restart(cx: &mut TestAppContext) {
+    let (dir, window, _view, moved) = launch_moving(cx);
+    send_key(window, "enter", cx);
+
+    let config = Config::load(dir.path(), &dir.path().join("data")).unwrap();
+    let (_, again) = launch_with(cx, config);
+    cx.read(|cx| {
+        let v = again.read(cx);
+        let entry = v.board().entries().iter().find(|e| e.shortcut == moved).unwrap();
+        assert_eq!(entry.shortcut.keys, moved.keys);
+        assert_eq!(entry.keys().to_string(), "ctrl+opt+m");
+        assert!(entry.has(Status::Planned));
+    });
+}
+
+#[gpui_kit::test]
+fn an_applied_move_leaves_after_a_refresh(cx: &mut TestAppContext) {
+    let (dir, window, view, moved) = launch_planned(cx);
+    let plan_file = Config::load(dir.path(), &dir.path().join("data")).unwrap().plan_file();
+    let mut rows = ghostty_without(&moved);
+
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(rows.clone())), cx);
+    choose_filter(window, "Planned", cx);
+    assert!(matches!(selected_line(&view, cx), Some(Line::NotFound(m)) if m.name == moved.name));
+    assert_eq!(planned_count(&view, cx), 1);
+
+    let mut applied = moved;
+    applied.keys = Keys::parse("ctrl opt g").unwrap();
+    rows.push(applied);
+    // Another source that keeps failing does not hold the plan back.
+    apply_source(
+        window,
+        &view,
+        Source::Neovim,
+        Err(ScanError::Missing("Neovim".to_owned())),
+        cx,
+    );
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(rows)), cx);
+    assert_eq!(planned_count(&view, cx), 0);
+    assert!(Plan::load(&plan_file).0.is_empty());
+}
+
+#[gpui_kit::test]
+fn the_planned_filter_copies_and_removes(cx: &mut TestAppContext) {
+    let (_dir, window, view, moved) = launch_planned(cx);
+    send_key(window, "cmd-e", cx);
+    send_key(window, "ctrl-alt-m", cx);
+    send_key(window, "enter", cx);
+    assert_eq!(planned_count(&view, cx), 2);
+    let rows = ghostty_without(&moved);
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(rows)), cx);
+
+    choose_filter(window, "Planned", cx);
+    send_key(window, "cmd-enter", cx);
+    let list = clipboard(cx).unwrap();
+    assert!(list.contains("→ ⌃ ⌥ M") && list.contains("(Not found)"), "{list}");
+
+    send_key(window, "cmd-backspace", cx);
+    assert_eq!(planned_count(&view, cx), 1);
+    assert!(matches!(selected_line(&view, cx), Some(Line::NotFound(_))));
+    send_key(window, "cmd-backspace", cx);
+    assert_eq!(planned_count(&view, cx), 0);
+}
+
+#[gpui_kit::test]
+fn a_plan_that_cannot_be_saved_says_so(cx: &mut TestAppContext) {
+    let (dir, window, view, moved) = launch_moving(cx);
+    let data = dir.path().join("data/kbx");
+    fs::set_permissions(&data, fs::Permissions::from_mode(0o555)).unwrap();
+    send_key(window, "enter", cx);
+    fs::set_permissions(&data, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let notice = last_notice(&view, cx).unwrap();
+    assert!(notice.starts_with("Couldn’t save the plan"), "{notice}");
+    assert!(
+        cx.read(|cx| view.read(cx).plan().target(&moved).is_some()),
+        "the move stays"
+    );
 }

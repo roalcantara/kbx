@@ -750,7 +750,7 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `cmd_e_captures_the_next_combination`: ⌘E, then ⌃⌥M: `keys` is `ctrl+opt+m`, and the pane says it is free.
   - `kbx_own_keys_are_captured_not_run`: ⌘E, then each of ⌘R, ⌘K, ⌘P, ⌘Q and ⇧⌘.: each becomes the new keys, nothing refreshes, opens, quits or collapses.
   - `typed_words_are_keys`: typing `fn g` and `space s d` gives those keys; `xyzzy` gives none, and ↵ does nothing.
@@ -759,10 +759,10 @@ impl ShortcutsView {
   - `an_applied_move_leaves_after_a_refresh`: `apply` with the shortcut on its new keys empties the plan and `plan.json`; without the shortcut, Planned shows it as "Not found".
   - `the_planned_filter_copies_and_removes`: ⌘↵ puts the change list on the clipboard; ⌘⌫ removes the selected move, also a "Not found" one.
   - `a_plan_that_cannot_be_saved_says_so`: with an unwritable folder a notice shows, and the move stays on screen.
-- [ ] **Step 2: Run them.** Expected: fail to compile.
-- [ ] **Step 3: Implement.** Capture with `cx.intercept_keystrokes` while the pane is open, so it comes before key bindings, and drop the subscription when it closes. ↵ and Esc without modifiers keep their meaning; ⌫ deletes typed text. Convert with `keys_from(keystroke: &Keystroke) -> Option<Keys>` in `move_pane.rs`: it reads `modifiers` and `key`, never `key_char`, so ⌥M on an international layout is `opt+m`, not `µ`. A second combination replaces the first; typing text replaces both. Free keys show at most four modifier sets, twelve keys each: the shortcut's own modifiers, then ⌃⌥, ⌥⌘, ⌃⌘ and ⌥⇧, without repeats. A range shows none. An edit is saved to `plan.json` at once.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: Plan moves and copy the list of changes`.
+- [x] **Step 2: Run them.** Expected: fail to compile.
+- [x] **Step 3: Implement.** Capture with `cx.intercept_keystrokes` while the pane is open, so it comes before key bindings, and drop the subscription when it closes. ↵ and Esc without modifiers keep their meaning; ⌫ deletes typed text. Convert with `keys_from(keystroke: &Keystroke) -> Option<Keys>` in `move_pane.rs`: it reads `modifiers` and `key`, never `key_char`, so ⌥M on an international layout is `opt+m`, not `µ`. A second combination replaces the first; typing text replaces both. Free keys show at most four modifier sets, twelve keys each: the shortcut's own modifiers, then ⌃⌥, ⌥⌘, ⌃⌘ and ⌥⇧, without repeats. A range shows none. An edit is saved to `plan.json` at once.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: Plan moves and copy the list of changes`.
 
 ### Task 17: Remove the knowledge base
 

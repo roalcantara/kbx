@@ -111,9 +111,21 @@ impl Plan {
         self.moves.is_empty()
     }
 
+    /// Where a move from `from` to `to` really goes: a row for spaces 1 to 10 keeps its digits.
+    #[must_use]
+    pub fn target_keys(from: &Keys, to: Keys) -> Keys {
+        if let [from_chord] = from.chords()
+            && from_chord.key == "1-0"
+            && let [to_chord] = to.chords()
+        {
+            return Keys::single(to_chord.mods, "1-0");
+        }
+        to
+    }
+
     /// Plans a move for `shortcut` to `to`, replacing any existing move; setting `to == shortcut.keys` removes it.
     pub fn set(&mut self, shortcut: &Shortcut, to: Keys) {
-        let target = normalize_target(&shortcut.keys, to);
+        let target = Self::target_keys(&shortcut.keys, to);
         if target == shortcut.keys {
             self.moves.retain(|m| !m.matches(shortcut));
             return;
@@ -142,12 +154,14 @@ impl Plan {
         self.moves.iter().find(|m| m.matches(shortcut)).map(|m| &m.to)
     }
 
-    /// Drops moves that have already been applied in `shortcuts`.
+    /// Drops moves that have already been applied in `shortcuts`: the shortcut has the new keys and no longer the old
+    /// ones. An action that already had both keeps its move.
     pub fn settle(&mut self, shortcuts: &[Shortcut]) {
         self.moves.retain(|m| {
-            !shortcuts
-                .iter()
-                .any(|s| s.app == m.app && s.name == m.name && s.keys == m.to)
+            shortcuts.iter().any(|s| m.matches(s))
+                || !shortcuts
+                    .iter()
+                    .any(|s| s.app == m.app && s.name == m.name && s.keys == m.to)
         });
     }
 
@@ -198,17 +212,6 @@ pub(crate) fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> io::Res
     temp.flush()?;
     temp.persist(path).map_err(|err| err.error)?;
     Ok(())
-}
-
-/// Keeps `"1-0"` range digits intact when a single-chord replacement is typed for a space range.
-fn normalize_target(from: &Keys, to: Keys) -> Keys {
-    if let [from_chord] = from.chords()
-        && from_chord.key == "1-0"
-        && let [to_chord] = to.chords()
-    {
-        return Keys::single(to_chord.mods, "1-0");
-    }
-    to
 }
 
 fn bad_path(path: &Path) -> PathBuf {
@@ -285,6 +288,16 @@ mod tests {
         let missing = plan.missing(&[]);
         assert_eq!(missing.len(), 1);
         assert_eq!(missing[0].name, "Quick Preview");
+    }
+
+    #[test]
+    fn a_move_to_the_actions_other_keys_stays() {
+        let first = make_shortcut("Ghostty", "New Window", "ctrl opt n");
+        let second = make_shortcut("Ghostty", "New Window", "cmd n");
+        let mut plan = Plan::default();
+        plan.set(&first, second.keys.clone());
+        plan.settle(&[first, second]);
+        assert_eq!(plan.moves().len(), 1, "nothing was applied yet");
     }
 
     #[test]

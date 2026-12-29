@@ -7,7 +7,7 @@ use kbx_domain::outline::{Filter, Line};
 
 use super::{Overlay, Pane, ShortcutsView, SourceFailure};
 use crate::catalog::fill;
-use crate::keys::{Back, Collapse, CollapseAll};
+use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut};
 use crate::ui::footer::{Dot, footer, key_item, status};
 use crate::ui::header::plain_button;
 use crate::ui::keycap::caps;
@@ -55,7 +55,7 @@ impl ShortcutsView {
 
         if self.pane == Pane::Move {
             let mut items = Vec::new();
-            if self.move_candidate.is_some() {
+            if self.moving.as_ref().is_some_and(|moving| moving.keys.is_some()) {
                 items.push(("add-to-plan", caps("enter")));
             }
             items.push(("cancel", caps("escape")));
@@ -104,6 +104,8 @@ impl ShortcutsView {
         match id {
             "details" | "expand" => self.enter(false, window, cx),
             "copy-change-list" => self.enter(true, window, cx),
+            "move-shortcut" => self.start_move(&MoveShortcut, window, cx),
+            "add-to-plan" => self.plan_move(window, cx),
             "remove-move" => self.remove_selected_move(window, cx),
             "collapse" => self.collapse(&Collapse, window, cx),
             "expand-all" => self.collapse_all(&CollapseAll, window, cx),

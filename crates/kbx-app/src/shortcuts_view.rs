@@ -32,17 +32,19 @@ pub mod filter;
 mod footer;
 mod header;
 mod list;
+pub mod move_pane;
 mod panel;
 pub mod theme;
 
+use move_pane::MovePane;
 use theme::ThemePicker;
 
 use crate::APP_ID;
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::{
-    Back, Collapse, CollapseAll, MoveShortcut, Nav, Quit, Rebuild, RemoveMove, SHORTCUTS_CONTEXT, ScreenCmdEnter,
-    ScreenEnter, bind_nav,
+    Back, Collapse, CollapseAll, Nav, Quit, Rebuild, RemoveMove, SHORTCUTS_CONTEXT, ScreenCmdEnter, ScreenEnter,
+    bind_nav,
 };
 use crate::mac::{self, RunningApp};
 use crate::trace;
@@ -134,7 +136,7 @@ pub struct ShortcutsView {
     rebuild_count: usize,
     selected: Option<usize>,
     pane: Pane,
-    move_candidate: Option<Keys>,
+    moving: Option<MovePane>,
     overlay: Overlay,
     in_flight: usize,
     failures: BTreeMap<Source, SourceFailure>,
@@ -212,7 +214,7 @@ impl ShortcutsView {
             rebuild_count: 0,
             selected: None,
             pane: Pane::None,
-            move_candidate: None,
+            moving: None,
             overlay: Overlay::None,
             in_flight: 0,
             failures: BTreeMap::new(),
@@ -263,7 +265,11 @@ impl ShortcutsView {
             self.scroll_handle.set_offset(Point::default());
         }
 
-        self.query_input.update(cx, |input, cx| input.focus(window, cx));
+        if self.pane == Pane::Move {
+            self.focus.focus(window, cx);
+        } else {
+            self.query_input.update(cx, |input, cx| input.focus(window, cx));
+        }
         self.load_missing_icons(window, cx);
         if self.snapshot.is_stale(SystemTime::now()) {
             self.refresh(window, cx);
@@ -348,11 +354,11 @@ impl ShortcutsView {
 
                 let anchor = self.selection_anchor();
                 self.rebuild_with_seen(None);
-                if self.in_flight == 0 && self.failures.is_empty() {
+                if self.in_flight == 0 {
                     let before = self.plan.clone();
                     self.plan.settle(&self.shortcuts());
                     if self.plan != before {
-                        let _ = self.plan.save(&self.config.plan_file());
+                        self.save_plan(window, cx);
                         self.rebuild_with_seen(None);
                     }
                 }
@@ -514,13 +520,6 @@ impl ShortcutsView {
         cx.notify();
     }
 
-    /// Sets pane state directly for tests until Tasks 13 and 16 wire the panes.
-    pub fn set_pane_for_test(&mut self, pane: Pane, candidate: Option<Keys>, cx: &mut Context<Self>) {
-        self.pane = pane;
-        self.move_candidate = candidate;
-        cx.notify();
-    }
-
     /// Sets the cached scan timestamp directly for staleness tests.
     pub fn set_scanned_at_for_test(&mut self, scanned_at: Option<SystemTime>) {
         self.snapshot.scanned_at = scanned_at;
@@ -620,6 +619,7 @@ impl ShortcutsView {
                 .collect();
         }
         self.board = Board::new(merged, self.catalog.contexts.clone(), &self.plan, self.front.as_deref());
+        self.follow_move();
     }
 
     fn load_missing_icons(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -857,9 +857,7 @@ impl ShortcutsView {
 
     pub(super) fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if self.pane == Pane::Move {
-            self.pane = Pane::None;
-            self.move_candidate = None;
-            cx.notify();
+            self.close_move(window, cx);
         } else if self.overlay != Overlay::None {
             self.show_overlay(Overlay::None, window, cx);
         } else if self.pane == Pane::Details {
@@ -868,13 +866,6 @@ impl ShortcutsView {
         } else {
             (self.on_hide)(cx);
         }
-    }
-
-    pub(super) fn remove_selected_move(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.filter != Filter::Status(Status::Planned) {
-            return;
-        }
-        cx.notify();
     }
 
     fn on_query_input_event(
@@ -946,7 +937,7 @@ impl Render for ShortcutsView {
             .on_action(cx.listener(|this, _: &ScreenEnter, w, cx| this.enter(false, w, cx)))
             .on_action(cx.listener(|this, _: &ScreenCmdEnter, w, cx| this.enter(true, w, cx)))
             .on_action(cx.listener(|this, _: &RemoveMove, w, cx| this.remove_selected_move(w, cx)))
-            .on_action(cx.listener(|_: &mut Self, _: &MoveShortcut, _, _| {}))
+            .on_action(cx.listener(Self::start_move))
             .on_action(cx.listener(Self::open_filter))
             .on_action(cx.listener(Self::open_actions))
             .on_action(cx.listener(|this, _: &Quit, _, cx| (this.on_quit)(cx)))
@@ -955,7 +946,9 @@ impl Render for ShortcutsView {
         let body = {
             let list = div().flex_1().min_w_0().h_full().child(self.render_list(window, cx));
             let mut split = h_flex().size_full().child(list);
-            if self.is_showing_details() {
+            if let Some(moving) = &self.moving {
+                split = split.child(self.render_move_pane(moving, cx));
+            } else if self.is_showing_details() {
                 match self.selected.and_then(|ix| self.outline.lines.get(ix)) {
                     Some(Line::Shortcut(entry_idx)) => {
                         split = split.child(details::render_pane(&self.board, *entry_idx, &self.catalog.messages));

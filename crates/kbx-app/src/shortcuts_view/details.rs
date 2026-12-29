@@ -2,8 +2,8 @@
 
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{
-    AnyElement, Div, InteractiveElement as _, IntoElement as _, ParentElement as _, StatefulInteractiveElement as _,
-    Styled as _, div, relative, svg,
+    AnyElement, Div, Hsla, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, div, relative, svg,
 };
 use kbx_domain::board::{Board, Status, Use, Verdict};
 use kbx_domain::contexts::Layer;
@@ -50,23 +50,7 @@ pub fn sections(board: &Board, entry: usize, messages: &Messages) -> Vec<Section
         });
     }
 
-    out.extend(clash_sections(board, entry, &judged.uses, messages));
-
-    let mut harmless: Vec<&Use> = judged
-        .uses
-        .iter()
-        .filter(|u| !matches!(u.verdict, Verdict::Clash(_)))
-        .collect();
-    if !harmless.is_empty() {
-        // Active-together uses (SameResult, Variant) come before NeverTogether.
-        harmless.sort_by_key(|u| u.verdict == Verdict::NeverTogether);
-        let lines = format_use_lines(board, entry, &harmless, messages);
-        out.push(Section {
-            icon: None,
-            title: messages.details_also_uses.clone(),
-            lines,
-        });
-    }
+    out.extend(use_sections(board, entry, &judged.uses, messages));
 
     let works_line = if shortcut.system_wide || contexts.is_everywhere(&shortcut.app) {
         messages.details_everywhere.clone()
@@ -130,9 +114,31 @@ pub fn sections(board: &Board, entry: usize, messages: &Messages) -> Vec<Section
     out
 }
 
+/// What else uses the keys: the clash sections, then the uses that do no harm.
+#[must_use]
+pub(super) fn use_sections(board: &Board, entry: usize, uses: &[Use], messages: &Messages) -> Vec<Section> {
+    let mut out = clash_sections(board, entry, uses, messages);
+
+    let mut harmless: Vec<&Use> = uses
+        .iter()
+        .filter(|u| !matches!(u.verdict, Verdict::Clash(_)))
+        .collect();
+    if !harmless.is_empty() {
+        // Active-together uses (SameResult, Variant) come before NeverTogether.
+        harmless.sort_by_key(|u| u.verdict == Verdict::NeverTogether);
+        let lines = format_use_lines(board, entry, &harmless, messages);
+        out.push(Section {
+            icon: None,
+            title: messages.details_also_uses.clone(),
+            lines,
+        });
+    }
+    out
+}
+
 /// Builds the clash sections (`ClashesHere`, `ClashesElsewhere`, `MayClash`) for `uses`.
 #[must_use]
-pub(super) fn clash_sections(board: &Board, entry: usize, uses: &[Use], messages: &Messages) -> Vec<Section> {
+fn clash_sections(board: &Board, entry: usize, uses: &[Use], messages: &Messages) -> Vec<Section> {
     let mut out = Vec::new();
     for status in [Status::ClashesHere, Status::ClashesElsewhere, Status::MayClash] {
         let matching: Vec<&Use> = uses.iter().filter(|u| u.verdict == Verdict::Clash(status)).collect();
@@ -232,7 +238,7 @@ pub(super) fn render_pane(board: &Board, entry: usize, messages: &Messages) -> A
     };
     let secs = sections(board, entry, messages);
     let runs = cap_runs(judged.keys(), &Query::default());
-    pane_shell(judged.shortcut.name.clone(), caps(&runs, false), secs, messages).into_any_element()
+    pane_shell(judged.shortcut.name.clone(), caps(&runs, false), secs, None, messages).into_any_element()
 }
 
 /// Renders the details pane for a missing planned move (`NotFound`).
@@ -247,10 +253,17 @@ pub(super) fn render_missing_pane(planned: &Move, messages: &Messages) -> AnyEle
         )],
     }];
     let runs = cap_runs(&planned.to, &Query::default());
-    pane_shell(planned.name.clone(), caps(&runs, false), secs, messages).into_any_element()
+    pane_shell(planned.name.clone(), caps(&runs, false), secs, None, messages).into_any_element()
 }
 
-fn pane_shell(title: String, keys_el: Div, secs: Vec<Section>, messages: &Messages) -> Div {
+/// A right-hand pane: its title, keys and sections, then `extra`.
+pub(super) fn pane_shell(
+    title: String,
+    keys_el: Div,
+    secs: Vec<Section>,
+    extra: Option<AnyElement>,
+    messages: &Messages,
+) -> Div {
     let d = design();
     let colors = &d.colors;
     v_flex()
@@ -278,7 +291,28 @@ fn pane_shell(title: String, keys_el: Div, secs: Vec<Section>, messages: &Messag
                         )
                         .child(keys_el),
                 )
-                .children(secs.into_iter().map(|sec| render_section(sec, messages))),
+                .children(secs.into_iter().map(|sec| render_section(sec, messages)))
+                .children(extra),
+        )
+}
+
+/// A section's heading: its icon and its title in capitals.
+pub(super) fn section_title(icon: &str, color: Hsla, title: &str) -> Div {
+    let d = design();
+    h_flex()
+        .items_center()
+        .gap(pt(d.spacing.chip.link_gap))
+        .child(
+            svg()
+                .path(format!("icons/{icon}.svg"))
+                .size(pt(d.components.shortcuts.status_icon))
+                .text_color(color),
+        )
+        .child(
+            div()
+                .text_role(&d.typography.roles.section)
+                .text_color(d.colors.faint)
+                .child(title.to_uppercase()),
         )
 }
 
@@ -287,7 +321,7 @@ fn render_section(sec: Section, messages: &Messages) -> Div {
     let colors = &d.colors;
     let (icon_name, icon_color) = match sec.icon {
         Some(status) => (status_icon::icon_name(status), status_icon::color(status)),
-        None if sec.title == messages.details_also_uses => ("check", colors.green),
+        None if sec.title == messages.details_also_uses || sec.title == messages.move_free => ("check", colors.green),
         None if sec.title == messages.details_works => ("globe", colors.faint),
         None if sec.title == messages.details_defined_in => ("file-text", colors.faint),
         None if sec.title == messages.details_how_to_change => ("sliders-horizontal", colors.faint),
@@ -296,23 +330,7 @@ fn render_section(sec: Section, messages: &Messages) -> Div {
 
     v_flex()
         .gap(pt(d.spacing.list.gap))
-        .child(
-            h_flex()
-                .items_center()
-                .gap(pt(d.spacing.chip.link_gap))
-                .child(
-                    svg()
-                        .path(format!("icons/{icon_name}.svg"))
-                        .size(pt(d.components.shortcuts.status_icon))
-                        .text_color(icon_color),
-                )
-                .child(
-                    div()
-                        .text_role(&d.typography.roles.section)
-                        .text_color(colors.faint)
-                        .child(sec.title.to_uppercase()),
-                ),
-        )
+        .child(section_title(icon_name, icon_color, &sec.title))
         .children(sec.lines.into_iter().map(|line| {
             div()
                 .text_role(&d.typography.roles.body)

@@ -18,7 +18,7 @@ use super::actions::{self, ActionState, ShortcutAction};
 use super::theme::{ThemePicker, ThemeRow};
 use super::{Overlay, Pane, ShortcutsView, filter};
 use crate::editor;
-use crate::keys::{Back, Collapse, CollapseAll, Nav, OpenActions, OpenFilter, capture_nav};
+use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut, Nav, OpenActions, OpenFilter, capture_nav};
 use crate::ui::action_panel::{
     PanelHost, PanelPage, PanelSection, PanelState, flat_index, focus_later, matches, popover, scroll_to_visible,
     view_panel,
@@ -101,7 +101,11 @@ impl ShortcutsView {
     }
 
     /// Opens `overlay` with an empty search and the keyboard; `Overlay::None` gives the keyboard back to the search.
+    /// None opens over the move pane.
     pub(super) fn show_overlay(&mut self, overlay: Overlay, window: &mut Window, cx: &mut Context<Self>) {
+        if self.pane == Pane::Move && overlay != Overlay::None {
+            return;
+        }
         self.set_overlay(overlay, cx);
         self.panel_query.update(cx, |input, cx| input.set_value("", window, cx));
         match overlay {
@@ -233,6 +237,7 @@ impl ShortcutsView {
         };
         match (action, shortcut) {
             (ShortcutAction::Details, _) => self.enter(false, window, cx),
+            (ShortcutAction::Move, _) => self.start_move(&MoveShortcut, window, cx),
             (ShortcutAction::CopyKeys, Some(shortcut)) => self.copy(shortcut.keys.pretty(), window, cx),
             (ShortcutAction::CopyName, Some(shortcut)) => self.copy(shortcut.name, window, cx),
             (ShortcutAction::OpenDefinition, Some(shortcut)) => {

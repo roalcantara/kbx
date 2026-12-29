@@ -120,7 +120,11 @@ impl ShortcutsView {
         AppHeading::new(id, app, icon, self.catalog.messages.clone())
             .selected(selected)
             .on_click(move |window, cx| {
-                let _ = entity.update(cx, |this, cx| this.toggle_app(&app_name, window, cx));
+                let _ = entity.update(cx, |this, cx| {
+                    if this.moving.is_none() {
+                        this.toggle_app(&app_name, window, cx);
+                    }
+                });
             })
             .into_any_element()
     }
@@ -210,7 +214,11 @@ impl ShortcutsView {
         let entity = cx.entity().downgrade();
         row.selected(is_selected)
             .on_click(move |_, cx| {
-                let _ = entity.update(cx, |this, cx| this.select(Some(ix), cx));
+                let _ = entity.update(cx, |this, cx| {
+                    if this.moving.is_none() {
+                        this.select(Some(ix), cx);
+                    }
+                });
             })
             .into_any_element()
     }

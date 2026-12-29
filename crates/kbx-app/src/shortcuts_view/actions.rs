@@ -9,6 +9,8 @@ use crate::ui::keycap::caps;
 pub enum ShortcutAction {
     /// Opens or closes the details.
     Details,
+    /// Opens the move pane.
+    Move,
     /// Copies the shortcut's keys.
     CopyKeys,
     /// Copies the shortcut's name.
@@ -83,6 +85,7 @@ pub fn page(state: &ActionState, catalog: &Catalog) -> (PanelPage, Vec<ShortcutA
     let groups: [Vec<(bool, PanelRow, A)>; 3] = [
         vec![
             (state.shortcut, fixed("details", "enter"), A::Details),
+            (state.shortcut, keyed("move-shortcut"), A::Move),
             (state.shortcut, keyed("copy-keys"), A::CopyKeys),
             (state.shortcut, keyed("copy-name"), A::CopyName),
             (
@@ -157,6 +160,7 @@ mod tests {
             labels(&ALL),
             [
                 "Details",
+                "Move…",
                 "Copy Keys",
                 "Copy Name",
                 "Open Where Defined",
