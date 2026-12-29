@@ -152,7 +152,6 @@ impl ShortcutsView {
             _keys: keys,
         });
         self.pane = Pane::Move;
-        self.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -239,6 +238,15 @@ impl ShortcutsView {
         self.plan.remove(&planned);
         self.plan_changed(None, window, cx);
         self.selected = self.outline.step(line, 0);
+    }
+
+    /// Drops the moves the sources show as made.
+    pub(super) fn settle_plan(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let before = self.plan.clone();
+        self.plan.settle(&self.shortcuts());
+        if self.plan != before {
+            self.plan_changed(self.selection_anchor(), window, cx);
+        }
     }
 
     /// Saves the plan and shows everything as it now stands, with `keep` selected.

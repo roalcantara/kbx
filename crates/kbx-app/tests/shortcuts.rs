@@ -1557,6 +1557,51 @@ fn an_applied_move_leaves_after_a_refresh(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn an_applied_move_leaves_when_the_last_source_fails(cx: &mut TestAppContext) {
+    let (dir, window, view, moved) = launch_planned(cx);
+    let plan_file = Config::load(dir.path(), &dir.path().join("data")).unwrap().plan_file();
+    let mut applied = moved.clone();
+    applied.keys = Keys::parse("ctrl opt g").unwrap();
+    let mut rows = ghostty_without(&moved);
+    rows.push(applied);
+
+    update_view(window, &view, cx, |v, window, cx| {
+        v.refresh(window, cx);
+        for source in [Source::Keyclash, Source::FnLayer, Source::Notes] {
+            let kept = fixture_sources().remove(&source).unwrap();
+            v.apply(source, Ok(read_of(kept)), window, cx);
+        }
+        v.apply(Source::Ghostty, Ok(read_of(rows)), window, cx);
+        assert_eq!(v.plan().moves().len(), 1, "other sources still run");
+        v.apply(
+            Source::Neovim,
+            Err(ScanError::TimedOut("Neovim".to_owned())),
+            window,
+            cx,
+        );
+        assert!(!v.is_refreshing());
+        assert!(v.plan().is_empty(), "the last source failed");
+    });
+    assert!(Plan::load(&plan_file).0.is_empty());
+}
+
+#[gpui_kit::test]
+fn the_search_hears_again_when_a_moving_shortcut_is_gone(cx: &mut TestAppContext) {
+    let (_dir, window, view, moved) = launch_moving(cx);
+    update_view(window, &view, cx, |v, window, cx| v.shown(ghostty_seen(), window, cx));
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(ghostty_without(&moved))), cx);
+    let mut keyclash = fixture_sources().remove(&Source::Keyclash).unwrap();
+    keyclash.retain(|s| s.name != moved.name);
+    apply_source(window, &view, Source::Keyclash, Ok(read_of(keyclash)), cx);
+    assert!(cx.read(|cx| view.read(cx).moving().is_none()));
+
+    type_keys(window, "cmd", cx);
+    cx.executor().advance_clock(DEBOUNCE + Duration::from_millis(20));
+    cx.run_until_parked();
+    assert_eq!(cx.read(|cx| view.read(cx).query_text().to_string()), "cmd");
+}
+
+#[gpui_kit::test]
 fn the_planned_filter_copies_and_removes(cx: &mut TestAppContext) {
     let (_dir, window, view, moved) = launch_planned(cx);
     send_key(window, "cmd-e", cx);

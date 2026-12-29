@@ -5,6 +5,7 @@ use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -153,8 +154,8 @@ fn run_with_limit(
 
     let stdout_pipe = child.stdout.take();
     let stderr_pipe = child.stderr.take();
-    let out_handle = thread::spawn(move || drain(stdout_pipe));
-    let err_handle = thread::spawn(move || drain(stderr_pipe));
+    let stdout = drain(stdout_pipe);
+    let stderr = drain(stderr_pipe);
 
     let deadline = Instant::now() + limit;
     let status = loop {
@@ -179,8 +180,11 @@ fn run_with_limit(
         }
     };
 
-    let stdout = out_handle.join().unwrap_or_default();
-    let stderr = err_handle.join().unwrap_or_default();
+    // A process the command left running can hold its pipes open: the limit covers reading them too.
+    let left = || deadline.saturating_duration_since(Instant::now());
+    let timed_out = |_| ScanError::TimedOut(what.to_string());
+    let stdout = stdout.recv_timeout(left()).map_err(timed_out)?;
+    let stderr = stderr.recv_timeout(left()).map_err(timed_out)?;
 
     if !status.success() {
         let err_text = String::from_utf8_lossy(&stderr).trim().to_string();
@@ -198,12 +202,17 @@ fn run_with_limit(
     Ok(String::from_utf8_lossy(&stdout).into_owned())
 }
 
-fn drain<R: io::Read>(pipe: Option<R>) -> Vec<u8> {
-    let mut buf = Vec::new();
-    if let Some(mut reader) = pipe {
-        let _ = reader.read_to_end(&mut buf);
-    }
-    buf
+/// Reads `pipe` to its end on a thread of its own.
+fn drain<R: io::Read + Send + 'static>(pipe: Option<R>) -> mpsc::Receiver<Vec<u8>> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut reader) = pipe {
+            let _ = reader.read_to_end(&mut buf);
+        }
+        let _ = sender.send(buf);
+    });
+    receiver
 }
 
 #[derive(Serialize, Deserialize)]
@@ -335,6 +344,18 @@ mod tests {
                 .is_ok_and(|s| s.success());
             assert!(!alive, "child pid {pid} is still alive after timeout");
         }
+    }
+
+    #[test]
+    fn a_child_left_running_does_not_hold_the_source() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut places = blank_places(dir.path());
+        places.ghostty = script(dir.path(), "daemon.sh", "sleep 5 &\necho 'keybind = super+d=quit'");
+        let start = Instant::now();
+        let result = read(Source::Ghostty, &places, Duration::from_secs(1));
+        let elapsed = start.elapsed();
+        assert!(elapsed < Duration::from_secs(3), "took {elapsed:?}");
+        assert!(matches!(result, Err(ScanError::TimedOut(_))), "got: {result:?}");
     }
 
     #[test]

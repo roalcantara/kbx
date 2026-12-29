@@ -265,11 +265,8 @@ impl ShortcutsView {
             self.scroll_handle.set_offset(Point::default());
         }
 
-        if self.pane == Pane::Move {
-            self.focus.focus(window, cx);
-        } else {
-            self.query_input.update(cx, |input, cx| input.focus(window, cx));
-        }
+        // A move in progress reads the keys before the search does.
+        self.query_input.update(cx, |input, cx| input.focus(window, cx));
         self.load_missing_icons(window, cx);
         if self.snapshot.is_stale(SystemTime::now()) {
             self.refresh(window, cx);
@@ -354,14 +351,6 @@ impl ShortcutsView {
 
                 let anchor = self.selection_anchor();
                 self.rebuild_with_seen(None);
-                if self.in_flight == 0 {
-                    let before = self.plan.clone();
-                    self.plan.settle(&self.shortcuts());
-                    if self.plan != before {
-                        self.save_plan(window, cx);
-                        self.rebuild_with_seen(None);
-                    }
-                }
                 self.rebuild_outline();
                 self.restore_selection(anchor);
                 self.load_missing_icons(window, cx);
@@ -378,6 +367,10 @@ impl ShortcutsView {
                     self.notify(reason, window, cx);
                 }
             }
+        }
+        // Once every source has answered, whether or not the last one could be read.
+        if self.in_flight == 0 {
+            self.settle_plan(window, cx);
         }
         cx.notify();
     }
