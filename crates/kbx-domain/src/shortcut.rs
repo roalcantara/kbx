@@ -69,3 +69,22 @@ pub struct Shortcut {
     /// The source that supplied this shortcut.
     pub source: Source,
 }
+
+#[cfg(test)]
+pub(crate) fn test_shortcut(app: &str, name: &str, keys: &str) -> Shortcut {
+    Shortcut {
+        app: app.into(),
+        bundle: None,
+        group: None,
+        name: name.into(),
+        detail: None,
+        id: None,
+        keys: Keys::parse(keys).unwrap(),
+        system_wide: false,
+        unread_default: false,
+        defined_in: None,
+        file: None,
+        change: None,
+        source: Source::Keyclash,
+    }
+}

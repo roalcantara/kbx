@@ -421,7 +421,7 @@ impl Board {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing table test** `judges_each_rule`, with a helper `verdict(a, b, front)` that builds a two-shortcut board (app, name and keys each):
+- [x] **Step 1: Write the failing table test** `judges_each_rule`, with a helper `verdict(a, b, front)` that builds a two-shortcut board (app, name and keys each):
 
 | Rule | a                    | b                               | Front   | Expected                             |
 | ---- | -------------------- | ------------------------------- | ------- | ------------------------------------ |
@@ -441,11 +441,11 @@ impl Board {
 | 6    | fn layer A ⌃L        | zsh B ⌃L                        | Ghostty | `Clash(ClashesHere)`                 |
 | 6    | Ghostty A ⌃X         | zsh B `⌃X ⌃E`                   | Ghostty | `Clash(ClashesHere)`, Ghostty first  |
 
-- [ ] **Step 2: Write the other failing tests:** `a_move_changes_every_status` (moving one side of a clash clears both and adds `Planned`); `a_range_clashes_on_one_digit` (`fn+1-0` against `fn+3`); `neovim_d_and_shift_d_are_apart`; `free_leaves_out_what_can_be_active` (in Ghostty, a key zsh uses is not free; in Finder it is); `the_first_key_of_a_sequence_is_not_free`; `free_uses_the_plan` (the old keys become free, the new ones do not); `an_everywhere_app_checks_every_app` (free for `fn layer` means unused anywhere).
-- [ ] **Step 3: Run** `cargo nextest run -p kbx-domain board:: free::`. Expected: does not compile.
-- [ ] **Step 4: Implement.** Index entries by the first combination of each of `keys().expand()`, so judging 3,000 is one pass. `other_first` follows `everywhere`'s order, then App, then Inside. The app where both are active is the App-layer one; for Everywhere with Inside, any host; for two Everywhere shortcuts, whatever is in front.
-- [ ] **Step 5: Run the tests**: PASS. Run the gate.
-- [ ] **Step 6: Commit** `feat(domain): Judge clashes by where shortcuts are active`.
+- [x] **Step 2: Write the other failing tests:** `a_move_changes_every_status` (moving one side of a clash clears both and adds `Planned`); `a_range_clashes_on_one_digit` (`fn+1-0` against `fn+3`); `neovim_d_and_shift_d_are_apart`; `free_leaves_out_what_can_be_active` (in Ghostty, a key zsh uses is not free; in Finder it is); `the_first_key_of_a_sequence_is_not_free`; `free_uses_the_plan` (the old keys become free, the new ones do not); `an_everywhere_app_checks_every_app` (free for `fn layer` means unused anywhere).
+- [x] **Step 3: Run** `cargo nextest run -p kbx-domain board:: free::`. Expected: does not compile.
+- [x] **Step 4: Implement.** Index entries by the first combination of each of `keys().expand()`, so judging 3,000 is one pass. `other_first` follows `everywhere`'s order, then App, then Inside. The app where both are active is the App-layer one; for Everywhere with Inside, any host; for two Everywhere shortcuts, whatever is in front.
+- [x] **Step 5: Run the tests**: PASS. Run the gate.
+- [x] **Step 6: Commit** `feat(domain): Judge clashes by where shortcuts are active`.
 
 ### Task 7: Search
 

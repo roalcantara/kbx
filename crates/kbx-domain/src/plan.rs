@@ -219,25 +219,7 @@ mod tests {
     use super::*;
     use crate::contexts::tests::sample_contexts;
     use crate::keys::Keys;
-    use crate::shortcut::{Shortcut, Source};
-
-    fn make_shortcut(app: &str, name: &str, keys: &str) -> Shortcut {
-        Shortcut {
-            app: app.into(),
-            bundle: None,
-            group: None,
-            name: name.into(),
-            detail: None,
-            id: None,
-            keys: Keys::parse(keys).unwrap(),
-            system_wide: false,
-            unread_default: false,
-            defined_in: None,
-            file: None,
-            change: None,
-            source: Source::Keyclash,
-        }
-    }
+    use crate::shortcut::test_shortcut as make_shortcut;
 
     #[test]
     fn survives_a_restart() {
