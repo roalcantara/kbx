@@ -1,6 +1,6 @@
 [package]
 name = "kbx-domain"
-description = "The kbx engine: entries, source files, notes Markdown, the SQLite index and its queries."
+description = "The kbx engine: shortcuts, their sources, clashes, free keys and the plan of moves."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,12 +12,9 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-base64.workspace = true
 indexmap.workspace = true
-rusqlite.workspace = true
 saphyr.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
-walkdir.workspace = true

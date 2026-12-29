@@ -239,27 +239,6 @@ for (const { id, failed, warned } of results) {
   "dprint fmt tools/design/validation.json",
 ]
 
-["design:tag-accents"]
-description = "Write the tag-accent fixture (kbx's tag hash) the Rust hash is tested against (presentation.rs); kbx's GPUI Kit theme is built in Rust now (theme::gpui)"
-run = [
-  '''
-#!/usr/bin/env bun
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-// mise runs an inline script from a temporary file, so modules are imported from the project root.
-const { tagAccent } = await import(`${process.cwd()}/tools/design/color.ts`)
-
-const root = process.cwd()
-// Tag → hue by kbx's tag hash: the Rust hash is tested against it (presentation.rs).
-const fixtureOut = resolve(root, 'crates/kbx-app/tests/fixtures/tag-accents.json')
-const sampleTags = ['git', 'docker', 'kube', 'rust', 'kb', 'video', 'talks', 'docs', 'containers', 'mixed-case', 'aws', 'nu', 'linux', 'gradle', 'grails', 'schedule', 'ai', 'react', 'café']
-mkdirSync(dirname(fixtureOut), { recursive: true })
-writeFileSync(fixtureOut, `${JSON.stringify(Object.fromEntries(sampleTags.map((x) => [x, tagAccent(x)])), null, 2)}\n`)
-console.log(`wrote ${fixtureOut.replace(`${root}/`, '')}`)
-''',
-  "dprint fmt crates/kbx-app/tests/fixtures/tag-accents.json",
-]
-
 ["design:prototypes"]
 description = "Render each approved page (docs/guides/design/*.html) to tmp/design/pages/<page>.png at 2×, in headless Chrome, for side-by-side review with the shots"
 run = '''

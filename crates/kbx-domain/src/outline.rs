@@ -259,24 +259,6 @@ pub fn app_presence(contexts: &Contexts, front: Option<&str>, running: &[String]
     Presence::NotRunning
 }
 
-/// Returns all apps present on `board` in the list's display order, with their presence and total counts.
-#[must_use]
-pub fn ordered_apps(board: &Board, running: &[String]) -> Vec<(String, Presence, usize)> {
-    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    for entry in board.entries() {
-        *counts.entry(entry.shortcut.app.clone()).or_default() += 1;
-    }
-    let mut apps: Vec<(String, Presence, usize)> = counts
-        .into_iter()
-        .map(|(app, count)| {
-            let presence = app_presence(board.contexts(), board.front(), running, &app);
-            (app, presence, count)
-        })
-        .collect();
-    sort_apps(&mut apps, board, running, |(name, _, _)| name.as_str());
-    apps
-}
-
 fn sort_apps<T>(items: &mut [T], board: &Board, running: &[String], app_of: impl Fn(&T) -> &str) {
     items.sort_by(|a, b| {
         app_sort_key(board.contexts(), board.front(), running, app_of(a)).cmp(&app_sort_key(

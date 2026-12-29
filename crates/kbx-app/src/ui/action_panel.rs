@@ -1,18 +1,15 @@
 //! D9's action panel (02-actions, 07-filter): sections of 28 pt rows separated by a hairline, a
 //! `‹` header on submenus, the search at the bottom. Pure: the page, what the query matches and
-//! the selection in, an element out; `search_view/panel.rs` owns the state.
+//! the selection in, an element out; `shortcuts_view/panel.rs` owns the state.
 
 use std::rc::Rc;
 
 use crate::keys::PANEL_CONTEXT;
-use crate::tag_images::TagImage;
 use crate::ui::app_heading::AppIcon;
-use crate::ui::chip::icon_chip;
-use crate::ui::crumb::{CrumbSize, crumb};
+use crate::ui::crumb::crumb;
 use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::keycap::{ChipState, keycap};
 use crate::ui::status_icon;
-use crate::ui::tile::{TileSize, tile};
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::popover::Popover;
@@ -28,19 +25,6 @@ use kbx_domain::board::Status;
 /// What leads a row (the filter's rows; the action rows have none).
 #[derive(Debug, Clone, PartialEq)]
 pub enum RowLead {
-    /// A type's mini tile.
-    Tile {
-        /// The Lucide icon.
-        icon: String,
-        /// Its accent.
-        tint: Hsla,
-    },
-    /// A tag's image, tinted in its hue when it is a shape.
-    Image(TagImage, Hsla),
-    /// A tag without an image: `#`.
-    Hash,
-    /// The Clear All row's ✕.
-    Clear,
     /// A theme's accents, as dots.
     Swatch(Vec<Hsla>),
     /// An app's 16 × 16 icon in the shortcuts filter.
@@ -309,7 +293,7 @@ pub fn panel(
                     .px(pt(s.crumb_pad_x))
                     .border_b(pt(d.components.border.hairline))
                     .border_color(c.edge)
-                    .child(crumb(name, false, CrumbSize::Panel)),
+                    .child(crumb(name)),
             )
         })
         .child(list)
@@ -336,39 +320,11 @@ pub fn panel(
         })
 }
 
-/// What leads row `ix`: its tile, image, swatch, app icon or status.
-fn row_lead(lead: RowLead, ix: usize) -> AnyElement {
+/// What leads a row: its swatch, app icon or status.
+fn row_lead(lead: RowLead) -> AnyElement {
     let d = design();
-    let (c, s, k) = (&d.colors, &d.spacing.panel, &d.components.panel);
+    let (s, k) = (&d.spacing.panel, &d.components.panel);
     match lead {
-        RowLead::Tile { icon, tint } => tile(&icon, tint, TileSize::Mini).into_any_element(),
-        RowLead::Image(image, hue) => icon_chip(
-            SharedString::from(format!("filter-tag-{ix}")),
-            &image,
-            hue,
-            ChipState::Rest,
-            String::new(),
-        )
-        .size(pt(d.components.tile.mini))
-        .into_any_element(),
-        RowLead::Hash => div()
-            .w(pt(d.components.tile.mini))
-            .flex()
-            .justify_center()
-            .text_color(c.faint)
-            .child("#")
-            .into_any_element(),
-        RowLead::Clear => div()
-            .w(pt(d.components.tile.mini))
-            .flex()
-            .justify_center()
-            .child(
-                svg()
-                    .path("icons/x.svg")
-                    .size(pt(d.components.tile.mini_icon))
-                    .text_color(c.faint),
-            )
-            .into_any_element(),
         RowLead::Swatch(colors) => h_flex()
             .flex_none()
             .gap(pt(s.swatch_gap))
@@ -398,7 +354,7 @@ fn row(row: &PanelRow, ix: usize, selected: bool, on_row: &OnRow) -> impl gpui_k
     let d = design();
     let (c, s, k) = (&d.colors, &d.spacing.panel, &d.components.panel);
     let on_row = on_row.clone();
-    let lead = row.lead.clone().map(|lead| row_lead(lead, ix));
+    let lead = row.lead.clone().map(row_lead);
     let caps = row
         .caps
         .clone()

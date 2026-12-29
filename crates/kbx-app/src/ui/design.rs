@@ -3,11 +3,8 @@
 
 use std::sync::{Arc, LazyLock, PoisonError, RwLock};
 
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{BoxShadow, FontFeatures, FontWeight, Hsla, ParentElement as _, Pixels, Rems, Styled, point, px, rems};
 use serde::Deserialize;
-
-use crate::presentation::Hue;
 
 /// DESIGN.md, compiled in.
 const DESIGN_MD: &str = include_str!("../../../../DESIGN.md");
@@ -102,12 +99,10 @@ pub struct Colors {
     pub window: Hsla,
     pub mantle: Hsla,
 
-    pub crust: Hsla,
     pub selected: Hsla,
     pub hover: Hsla,
     pub badge: Hsla,
 
-    pub code: Hsla,
     pub edge: Hsla,
     pub ring: Hsla,
     pub text: Hsla,
@@ -117,41 +112,8 @@ pub struct Colors {
     pub blue: Hsla,
     pub green: Hsla,
     pub peach: Hsla,
-    pub pink: Hsla,
     pub yellow: Hsla,
     pub red: Hsla,
-}
-
-impl Colors {
-    /// A tag hue's colour: the tag hash's seven hues in Catppuccin's names.
-    #[must_use]
-    pub fn hue(&self, hue: Hue) -> Hsla {
-        match hue {
-            Hue::Blue => self.blue,
-            Hue::Orange => self.peach,
-            Hue::Green => self.green,
-            Hue::Purple => self.mauve,
-            Hue::Magenta => self.pink,
-            Hue::Yellow => self.yellow,
-            Hue::Red => self.red,
-        }
-    }
-
-    /// An accent by its token name (the catalog's `tint`): `mauve`, `blue`, `green`, `peach`,
-    /// `pink`, `yellow` or `red`.
-    #[must_use]
-    pub fn named(&self, name: &str) -> Option<Hsla> {
-        Some(match name {
-            "mauve" => self.mauve,
-            "blue" => self.blue,
-            "green" => self.green,
-            "peach" => self.peach,
-            "pink" => self.pink,
-            "yellow" => self.yellow,
-            "red" => self.red,
-            _ => return None,
-        })
-    }
 }
 
 /// Which bundled family a role uses.
@@ -176,9 +138,6 @@ pub struct TextRole {
     pub weight: f32,
     /// The line height, in points; the family's own when absent.
     pub line_height: Option<f32>,
-    /// Italic.
-    #[serde(default)]
-    pub italic: bool,
 }
 
 /// The type roles (DESIGN.md, Typography Rules).
@@ -191,20 +150,10 @@ pub struct Roles {
     pub label: TextRole,
     pub section: TextRole,
     pub footer: TextRole,
-    pub chip: TextRole,
     pub count: TextRole,
     pub keycap: TextRole,
     pub heading: TextRole,
-    pub quote: TextRole,
     pub body: TextRole,
-    pub notes_h1: TextRole,
-    pub notes_h2: TextRole,
-    pub notes_h3: TextRole,
-    pub card_split: TextRole,
-    pub card_detail: TextRole,
-    pub link_title: TextRole,
-    pub link_url: TextRole,
-    pub link_hero: TextRole,
     pub empty_title: TextRole,
     pub empty_text: TextRole,
     pub notice: TextRole,
@@ -232,9 +181,6 @@ pub struct Rounded {
     pub tile: f32,
     pub pill: f32,
     pub popover: f32,
-    pub card: f32,
-    pub hero: f32,
-    pub favicon: f32,
 }
 
 /// Declares a struct of `f32` points, each field documented by its name.
@@ -278,7 +224,6 @@ points!(
     RowSpacing {
         pad_x,
         gap,
-        text_gap,
         trailing_gap,
         tags_gap
     }
@@ -287,7 +232,6 @@ points!(
     /// The entry view's spacing.
     PaneSpacing {
         split_pad_y,
-        detail_pad_y,
         gap,
         header_gap
     }
@@ -323,11 +267,7 @@ points!(
 );
 points!(
     /// A chip's spacing.
-    ChipSpacing {
-        pad_x,
-        link_pad_x,
-        link_gap
-    }
+    ChipSpacing { link_gap }
 );
 points!(
     /// A keycap's spacing: `gap` between the caps of one shortcut.
@@ -338,39 +278,7 @@ points!(
     EmptySpacing {
         pad_x,
         icon_gap,
-        title_gap,
-        bar_gap,
-        summary_pad_x,
-        summary_pad_top,
-        summary_pad_bottom
-    }
-);
-points!(
-    /// The quote's spacing.
-    QuoteSpacing { pad_left, pad_y }
-);
-points!(
-    /// The command card's spacing.
-    CardSpacing {
-        pad_x,
-        pad_y,
-        pad_right,
-        copy_inset
-    }
-);
-points!(
-    /// The link hero's spacing.
-    LinkHeroSpacing { pad_x, pad_y, gap }
-);
-points!(
-    /// The Links section's spacing.
-    LinksSpacing {
-        gap,
-        label_gap,
-        label_pad_top,
-        label_pad_bottom,
-        row_pad_x,
-        row_gap
+        title_gap
     }
 );
 points!(
@@ -397,20 +305,12 @@ pub struct Spacing {
     pub chip: ChipSpacing,
     pub keycap: KeycapSpacing,
     pub empty: EmptySpacing,
-    pub quote: QuoteSpacing,
-    pub card: CardSpacing,
-    pub link_hero: LinkHeroSpacing,
-    pub links: LinksSpacing,
     pub notice: NoticeSpacing,
 }
 
 points!(
     /// The window's sizes.
-    WindowSize {
-        width,
-        height,
-        expanded_share
-    }
+    WindowSize { width, height }
 );
 points!(
     /// The header's sizes; `pill_min_width` keeps the filter pill's width when its label changes.
@@ -424,24 +324,7 @@ points!(
 );
 points!(
     /// A row's sizes; `key_slot` holds `↵` or `⌘ n` at one width.
-    RowSize {
-        height,
-        bar_width,
-        bar_inset,
-        glow,
-        glow_alpha,
-        max_tags,
-        key_slot
-    }
-);
-points!(
-    /// A chip's sizes; `link_outline_alpha` is the link pill's outline.
-    ChipSize {
-        height,
-        icon,
-        link_icon,
-        link_outline_alpha
-    }
+    RowSize { glow_alpha }
 );
 points!(
     /// A keycap's sizes: one key's cap, and a word key's (`esc`).
@@ -454,18 +337,11 @@ points!(
 points!(
     /// The type tile's sizes.
     TileSize {
-        size,
-        icon,
-        small,
         small_icon,
         mini,
         mini_icon,
         alpha
     }
-);
-points!(
-    /// The favicon's sizes.
-    FaviconSize { size }
 );
 points!(
     /// The action panel's sizes.
@@ -496,7 +372,6 @@ points!(
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SplitSize {
-    pub list: f32,
     pub details: f32,
 }
 points!(
@@ -514,36 +389,7 @@ points!(
 );
 points!(
     /// The empty view's sizes.
-    EmptySize {
-        icon,
-        text_max_width,
-        bar_width,
-        bar_height
-    }
-);
-points!(
-    /// The detail screen's scrolling.
-    DetailSize { scroll_step }
-);
-points!(
-    /// The hero's sizes.
-    HeroSize {
-        thumb_split,
-        thumb_detail,
-        link_icon
-    }
-);
-points!(
-    /// The quote's sizes.
-    QuoteSize { bar }
-);
-points!(
-    /// The Links section's sizes.
-    LinksSize {
-        row,
-        url_chars,
-        title_share
-    }
+    EmptySize { icon, text_max_width }
 );
 points!(
     /// The notice's sizes.
@@ -559,10 +405,6 @@ points!(
     /// Borders.
     BorderSize { hairline }
 );
-points!(
-    /// The pane's sizes.
-    PaneSize { fact_label, tint_alpha }
-);
 
 /// Component sizes.
 #[derive(Debug, Clone, Deserialize)]
@@ -571,22 +413,15 @@ pub struct Components {
     pub window: WindowSize,
     pub header: HeaderSize,
     pub row: RowSize,
-    pub chip: ChipSize,
     pub keycap: KeycapSize,
     pub tile: TileSize,
-    pub favicon: FaviconSize,
     pub panel: PanelSize,
     pub footer: FooterSize,
     pub split: SplitSize,
     pub shortcuts: ShortcutsSize,
     pub empty: EmptySize,
-    pub hero: HeroSize,
-    pub quote: QuoteSize,
-    pub links: LinksSize,
     pub notice: NoticeSize,
     pub border: BorderSize,
-    pub detail: DetailSize,
-    pub pane: PaneSize,
 }
 
 /// Every design token.
@@ -643,14 +478,12 @@ pub fn tabular_digits() -> FontFeatures {
     FontFeatures(Arc::new(vec![("tnum".into(), 1)]))
 }
 
-/// The bundled fonts: Inter 400, 500, 600 and 400 italic, then `JetBrains` Mono 400 and 500.
-pub const FONTS: [&[u8]; 6] = [
+/// The bundled fonts: Inter 400, 500 and 600, then `JetBrains` Mono 400.
+pub const FONTS: [&[u8]; 4] = [
     include_bytes!("../../assets/fonts/Inter-Regular.ttf"),
     include_bytes!("../../assets/fonts/Inter-Medium.ttf"),
     include_bytes!("../../assets/fonts/Inter-SemiBold.ttf"),
-    include_bytes!("../../assets/fonts/Inter-Italic.ttf"),
     include_bytes!("../../assets/fonts/JetBrainsMono-Regular.ttf"),
-    include_bytes!("../../assets/fonts/JetBrainsMono-Medium.ttf"),
 ];
 
 /// Registers the bundled fonts with GPUI's text system.
@@ -663,7 +496,7 @@ pub fn load_fonts(cx: &gpui_kit::App) -> gpui_kit::Result<()> {
         .add_fonts(FONTS.iter().map(|font| std::borrow::Cow::Borrowed(*font)).collect())
 }
 
-/// Applies a type role: family, size, weight, line height, italic; ligatures off for mono.
+/// Applies a type role: family, size, weight, line height; ligatures off for mono.
 pub trait TextRoleExt: Styled + Sized {
     /// Draws text in `role`.
     #[must_use]
@@ -680,9 +513,6 @@ pub trait TextRoleExt: Styled + Sized {
         if let Some(line_height) = role.line_height {
             this = this.line_height(pt(line_height));
         }
-        if role.italic {
-            this = this.italic();
-        }
         if role.family == Family::Mono {
             this = this.font_features(no_ligatures());
         }
@@ -691,16 +521,6 @@ pub trait TextRoleExt: Styled + Sized {
 }
 
 impl<T: Styled> TextRoleExt for T {}
-
-/// Close-out D3: the pane has the keys — a 1 pt mauve bar on its left edge, no glow (21-pane-focus, A).
-#[must_use]
-pub fn focus_bar<T: Styled + FluentBuilder>(el: T, focused: bool) -> T {
-    let d = design();
-    el.when(focused, |el| {
-        el.border_l(pt(d.components.border.hairline))
-            .border_color(d.colors.mauve)
-    })
-}
 
 /// Styles the outer panel frame with header, flexible body, and footer.
 #[must_use]
@@ -737,8 +557,7 @@ mod tests {
         assert_eq!(d.typography.ui, "Inter");
         assert_eq!(d.typography.mono, "JetBrains Mono");
         assert!((d.typography.roles.title.size - 13.).abs() < f32::EPSILON);
-        assert!((d.components.row.height - 56.).abs() < f32::EPSILON);
-        assert!((d.components.split.list - 0.34).abs() < f32::EPSILON);
+        assert!((d.components.header.height - 56.).abs() < f32::EPSILON);
         assert!((d.rounded.window - 14.).abs() < f32::EPSILON);
     }
 
@@ -758,7 +577,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_keycap_and_slot_tokens() {
+    fn reads_the_keycap_tokens() {
         let d = parse(DESIGN_MD).unwrap();
         let near = |a: f32, b: f32| (a - b).abs() < f32::EPSILON;
         let k = &d.components.keycap;
@@ -767,9 +586,7 @@ mod tests {
         let role = &d.typography.roles.keycap;
         assert_eq!(role.family, Family::Ui);
         assert!(near(role.size, 10.) && near(role.weight, 400.));
-        assert!(near(d.components.row.key_slot, 42.));
         assert!(near(d.components.header.pill_min_width, 160.));
-        assert!(near(d.components.chip.link_outline_alpha, 0.45));
     }
 
     #[test]
@@ -778,8 +595,8 @@ mod tests {
         let s = &d.spacing.scale;
         let ramp = [0., s.xxs, s.xs, s.sm, s.md, s.lg, s.xl, s.xxl];
         assert_eq!(ramp, [0., 2., 4., 8., 12., 16., 24., 32.]);
-        // Composite clearances, not gaps.
-        let exceptions = ["card.pad_right", "notice.bottom"];
+        // A composite clearance, not a gap.
+        let exceptions = ["notice.bottom"];
         let rest = DESIGN_MD.strip_prefix("---\n").unwrap();
         let front = &rest[..rest.find("\n---\n").unwrap()];
         let json = kbx_domain::yaml::to_json(&kbx_domain::yaml::load(front).unwrap().unwrap());
@@ -820,16 +637,6 @@ mod tests {
     }
 
     #[test]
-    fn names_the_seven_hues_after_catppuccin() {
-        let c = &design().colors;
-        assert_eq!(c.hue(Hue::Purple), c.mauve);
-        assert_eq!(c.hue(Hue::Magenta), c.pink);
-        assert_eq!(c.hue(Hue::Orange), c.peach);
-        assert_eq!(c.named("green"), Some(c.green));
-        assert_eq!(c.named("teal"), None);
-    }
-
-    #[test]
     fn gives_gpui_kit_the_tokens() {
         let theme: serde_json::Value =
             serde_json::from_str(include_str!("../../tests/fixtures/kbx-gpui-theme.json")).unwrap();
@@ -856,10 +663,10 @@ mod tests {
         for font in FONTS {
             assert_eq!(&font[..4], &[0, 1, 0, 0], "a TrueType font");
         }
-        for font in &FONTS[..4] {
+        for font in &FONTS[..3] {
             assert!(names_family(font, &typography.ui));
         }
-        for font in &FONTS[4..] {
+        for font in &FONTS[3..] {
             assert!(names_family(font, &typography.mono));
         }
     }

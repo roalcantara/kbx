@@ -5,9 +5,10 @@ use gpui_kit::{AnyElement, Context, IntoElement, ParentElement as _, SharedStrin
 use kbx_domain::board::Status;
 use kbx_domain::outline::{Filter, Line};
 
+use super::actions::ShortcutAction;
 use super::{Overlay, Pane, ShortcutsView, SourceFailure};
-use crate::catalog::fill;
-use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut};
+use crate::catalog::{SCREEN_KEYS, Screen, fill};
+use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut, OpenActions, OpenFilter};
 use crate::ui::footer::{Dot, footer, key_item, status};
 use crate::ui::header::plain_button;
 use crate::ui::keycap::caps;
@@ -46,48 +47,55 @@ impl ShortcutsView {
         (word, count)
     }
 
-    /// The state's keys: each one's action id and keycap.
-    fn footer_items(&self) -> Vec<(&'static str, String)> {
-        let keyed = |id: &'static str| {
-            let action = self.catalog.actions.get(id);
-            (id, action.and_then(|a| a.keys.as_deref()).map_or_default(caps))
-        };
-
+    /// The screen whose keys apply; `None` while no line is selected.
+    fn screen(&self) -> Option<Screen> {
         if self.pane == Pane::Move {
-            let mut items = Vec::new();
-            if self.moving.as_ref().is_some_and(|moving| moving.keys.is_some()) {
-                items.push(("add-to-plan", caps("enter")));
-            }
-            items.push(("cancel", caps("escape")));
-            return items;
-        }
-
-        if self.filter == Filter::Status(Status::Planned) && !self.outline.lines.is_empty() {
-            return vec![
-                ("details", caps("enter")),
-                ("copy-change-list", caps("cmd-enter")),
-                ("remove-move", caps("cmd-backspace")),
-            ];
-        }
-
-        let on_collapsed_heading = self
-            .selected
-            .and_then(|ix| self.outline.lines.get(ix))
-            .is_some_and(|line| matches!(line, Line::App(a) if a.collapsed));
-        if on_collapsed_heading {
-            return vec![("expand", caps("enter")), ("expand-all", keyed("collapse-all").1)];
-        }
-
-        if self.selected.is_some() {
-            vec![
-                ("details", caps("enter")),
-                keyed("move-shortcut"),
-                keyed("collapse"),
-                keyed("actions"),
-            ]
+            Some(Screen::Move)
+        } else if self.filter == Filter::Status(Status::Planned) {
+            Some(Screen::Planned)
         } else {
-            vec![keyed("actions")]
+            match self.outline.lines.get(self.selected?)? {
+                Line::App(app) if app.collapsed => Some(Screen::Heading),
+                _ => Some(Screen::Shortcuts),
+            }
         }
+    }
+
+    /// Runs what the catalog maps `key` to on this screen. Nothing while a panel is open: it takes the keys itself.
+    pub(super) fn screen_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.overlay != Overlay::None {
+            return;
+        }
+        if let Some(id) = self.screen().and_then(|s| self.catalog.screen(s).get(key)).cloned() {
+            self.run_action(&id, window, cx);
+        }
+    }
+
+    /// The state's keys: each one's action id and keycap, the screen's own first.
+    fn footer_items(&self) -> Vec<(String, String)> {
+        let keyed = |id: &str| {
+            let action = self.catalog.actions.get(id);
+            (
+                id.to_owned(),
+                action.and_then(|a| a.keys.as_deref()).map_or_default(caps),
+            )
+        };
+        let Some(screen) = self.screen().filter(|_| !self.outline.lines.is_empty()) else {
+            return vec![keyed("actions")];
+        };
+        let has_keys = self.moving.as_ref().is_some_and(|moving| moving.keys.is_some());
+        let own = self.catalog.screen(screen);
+        let mut items: Vec<(String, String)> = SCREEN_KEYS
+            .iter()
+            .filter_map(|key| Some((own.get(*key)?.clone(), caps(key))))
+            .filter(|(id, _)| id != "add-to-plan" || has_keys)
+            .collect();
+        match screen {
+            Screen::Shortcuts => items.extend(["move-shortcut", "collapse", "actions"].map(keyed)),
+            Screen::Heading => items.push(("expand-all".to_owned(), keyed("collapse-all").1)),
+            Screen::Planned | Screen::Move => {}
+        }
+        items
     }
 
     /// The right side of the footer as strings (`"Details ↵"`, …), for tests.
@@ -95,21 +103,28 @@ impl ShortcutsView {
     pub fn footer_keys(&self) -> Vec<String> {
         self.footer_items()
             .into_iter()
-            .map(|(id, key)| format!("{} {key}", self.catalog.label(id)))
+            .map(|(id, key)| format!("{} {key}", self.catalog.label(&id)))
             .collect()
     }
 
-    /// Runs a clicked footer key.
-    fn run_footer_key(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    /// Runs the catalog's action `id`: a screen's key, or a clicked footer key.
+    fn run_action(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         match id {
-            "details" | "expand" => self.enter(false, window, cx),
-            "copy-change-list" => self.enter(true, window, cx),
+            "details" | "expand" => self.enter(window, cx),
+            "actions" => self.open_actions(&OpenActions, window, cx),
+            "filter" => self.open_filter(&OpenFilter, window, cx),
+            "refresh" => self.refresh(window, cx),
+            "collapse" => self.collapse(&Collapse, window, cx),
+            "collapse-all" | "expand-all" => self.collapse_all(&CollapseAll, window, cx),
             "move-shortcut" => self.start_move(&MoveShortcut, window, cx),
+            "copy-change-list" => self.copy_changes(window, cx),
+            "copy-keys" => self.act(ShortcutAction::CopyKeys, window, cx),
+            "copy-name" => self.act(ShortcutAction::CopyName, window, cx),
+            "open-definition" => self.act(ShortcutAction::OpenDefinition, window, cx),
             "add-to-plan" => self.plan_move(window, cx),
             "remove-move" => self.remove_selected_move(window, cx),
-            "collapse" => self.collapse(&Collapse, window, cx),
-            "expand-all" => self.collapse_all(&CollapseAll, window, cx),
             "cancel" => self.back(&Back, window, cx),
+            "quit" => (self.on_quit)(cx),
             _ => {}
         }
     }
@@ -135,15 +150,15 @@ impl ShortcutsView {
                 .px_0()
         };
         let items = self.footer_items();
-        let has_actions = items.iter().any(|(id, _)| *id == "actions");
+        let has_actions = items.iter().any(|(id, _)| id == "actions");
         let mut right: Vec<AnyElement> = Vec::new();
         for (ix, (id, key)) in items.into_iter().enumerate() {
-            let item = button(ix).child(key_item(self.catalog.label(id).to_owned(), key));
+            let item = button(ix).child(key_item(self.catalog.label(&id).to_owned(), key));
             right.push(if id == "actions" {
                 // The popover opens on its trigger's click.
                 self.actions_popover(item, cx).into_any_element()
             } else {
-                item.on_click(cx.listener(move |this, _, window, cx| this.run_footer_key(id, window, cx)))
+                item.on_click(cx.listener(move |this, _, window, cx| this.run_action(&id, window, cx)))
                     .into_any_element()
             });
         }

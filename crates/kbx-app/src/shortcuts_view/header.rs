@@ -26,7 +26,7 @@ impl ShortcutsView {
         let filter_caps = self.catalog.actions["filter"].keys.as_deref().map_or_default(caps);
         let search_wrapper = capture_nav(query_box(), cx, Self::nav)
             .capture_action(cx.listener(|this, e: &Enter, w, cx| {
-                this.enter(e.secondary, w, cx);
+                this.screen_key(if e.secondary { "cmd-enter" } else { "enter" }, w, cx);
                 cx.stop_propagation();
             }))
             .capture_action(cx.listener(|this, _: &ToggleCodeActions, w, cx| {
@@ -35,7 +35,7 @@ impl ShortcutsView {
             }))
             .capture_action(cx.listener(|this, _: &DeleteToBeginningOfLine, w, cx| {
                 if matches!(this.filter, Filter::Status(kbx_domain::board::Status::Planned)) {
-                    this.remove_selected_move(w, cx);
+                    this.screen_key("cmd-backspace", w, cx);
                     cx.stop_propagation();
                 }
             }));

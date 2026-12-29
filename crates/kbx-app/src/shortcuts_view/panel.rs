@@ -230,13 +230,13 @@ impl ShortcutsView {
     }
 
     /// Runs `action`.
-    fn act(&mut self, action: ShortcutAction, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn act(&mut self, action: ShortcutAction, window: &mut Window, cx: &mut Context<Self>) {
         let shortcut = match self.selected.and_then(|ix| self.outline.lines.get(ix)) {
             Some(Line::Shortcut(ix)) => Some(self.board.entries()[*ix].shortcut.clone()),
             _ => None,
         };
         match (action, shortcut) {
-            (ShortcutAction::Details, _) => self.enter(false, window, cx),
+            (ShortcutAction::Details, _) => self.enter(window, cx),
             (ShortcutAction::Move, _) => self.start_move(&MoveShortcut, window, cx),
             (ShortcutAction::CopyKeys, Some(shortcut)) => self.copy(shortcut.keys.pretty(), window, cx),
             (ShortcutAction::CopyName, Some(shortcut)) => self.copy(shortcut.name, window, cx),

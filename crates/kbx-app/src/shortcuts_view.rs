@@ -43,8 +43,8 @@ use crate::APP_ID;
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::{
-    Back, Collapse, CollapseAll, Nav, Quit, Rebuild, RemoveMove, SHORTCUTS_CONTEXT, ScreenCmdEnter, ScreenEnter,
-    bind_nav,
+    Back, Collapse, CollapseAll, Nav, Quit, Rebuild, SHORTCUTS_CONTEXT, ScreenCmdBackspace, ScreenCmdEnter,
+    ScreenEnter, bind_nav,
 };
 use crate::mac::{self, RunningApp};
 use crate::trace;
@@ -828,16 +828,7 @@ impl ShortcutsView {
         self.select(next, cx);
     }
 
-    pub(super) fn enter(&mut self, secondary: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.overlay != Overlay::None || self.pane == Pane::Move {
-            return;
-        }
-        if secondary {
-            if self.filter == Filter::Status(Status::Planned) {
-                self.copy_changes(window, cx);
-            }
-            return;
-        }
+    pub(super) fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(idx) = self.selected else {
             return;
         };
@@ -934,9 +925,9 @@ impl Render for ShortcutsView {
             .key_context(SHORTCUTS_CONTEXT)
             .on_action(cx.listener(Self::collapse))
             .on_action(cx.listener(Self::collapse_all))
-            .on_action(cx.listener(|this, _: &ScreenEnter, w, cx| this.enter(false, w, cx)))
-            .on_action(cx.listener(|this, _: &ScreenCmdEnter, w, cx| this.enter(true, w, cx)))
-            .on_action(cx.listener(|this, _: &RemoveMove, w, cx| this.remove_selected_move(w, cx)))
+            .on_action(cx.listener(|this, _: &ScreenEnter, w, cx| this.screen_key("enter", w, cx)))
+            .on_action(cx.listener(|this, _: &ScreenCmdEnter, w, cx| this.screen_key("cmd-enter", w, cx)))
+            .on_action(cx.listener(|this, _: &ScreenCmdBackspace, w, cx| this.screen_key("cmd-backspace", w, cx)))
             .on_action(cx.listener(Self::start_move))
             .on_action(cx.listener(Self::open_filter))
             .on_action(cx.listener(Self::open_actions))

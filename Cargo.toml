@@ -1,8 +1,6 @@
 [workspace]
 resolver = "3"
 members = ["crates/kbx-domain", "crates/kbx-app"]
-# Patched third-party crates (crates/third-party/README.md): dependencies, not members, so the workspace lints skip them.
-exclude = ["crates/third-party"]
 
 [workspace.package]
 version = "0.6.0"
@@ -13,25 +11,10 @@ publish = false
 repository = "https://github.com/roalcantara/kbx"
 
 [workspace.dependencies]
-base64 = "0.23"
 dirs = "7"
-fmt-rs = "=0.1.0"
 futures = "0.3"
 global-hotkey = "0.11"
-# The grammars cover every fence language in the corpus (see docs/adr/0005); json and plain text are built in.
-gpui-kit = { version = "=1.2.0", features = [
-  "tree-sitter",
-  "tree-sitter-bash",
-  "tree-sitter-javascript",
-  "tree-sitter-kotlin",
-  "tree-sitter-markdown",
-  "tree-sitter-python",
-  "tree-sitter-ruby",
-  "tree-sitter-sql",
-  "tree-sitter-toml",
-  "tree-sitter-typescript",
-  "tree-sitter-yaml",
-] }
+gpui-kit = "=1.2.0"
 indexmap = "2"
 kbx-domain = { path = "crates/kbx-domain" }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
@@ -49,7 +32,6 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "NSString",
   "NSURL",
 ] }
-rusqlite = { version = "0.44", features = ["bundled"] }
 saphyr = "0.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -58,7 +40,6 @@ tempfile = "3"
 thiserror = "2"
 toml = "1"
 toml_edit = "0.25"
-walkdir = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -83,7 +64,3 @@ codegen-units = 1
 panic = "abort"
 strip = true
 debug = false
-
-# GPUI cannot move a window, so its macOS layer resizes kbx's panel around its centre (crates/third-party/README.md).
-[patch.crates-io]
-gpui_platform_macos = { path = "crates/third-party/gpui-platform-macos" }

@@ -14,20 +14,10 @@ typography:
     label: { family: ui, size: 12, weight: 500 }
     section: { family: ui, size: 10, weight: 600 }
     footer: { family: ui, size: 11, weight: 400 }
-    chip: { family: ui, size: 11, weight: 600 }
     count: { family: mono, size: 11, weight: 400 }
     keycap: { family: ui, size: 10, weight: 400, line_height: 16 }
     heading: { family: ui, size: 15, weight: 600, line_height: 24 }
-    quote: { family: ui, size: 14, weight: 400, line_height: 21, italic: true }
     body: { family: ui, size: 13, weight: 400, line_height: 20 }
-    notes_h1: { family: ui, size: 15, weight: 600 }
-    notes_h2: { family: ui, size: 14, weight: 600 }
-    notes_h3: { family: ui, size: 13, weight: 600 }
-    card_split: { family: mono, size: 12, weight: 400, line_height: 20 }
-    card_detail: { family: mono, size: 13, weight: 400, line_height: 22 }
-    link_title: { family: ui, size: 13, weight: 500 }
-    link_url: { family: mono, size: 12, weight: 400 }
-    link_hero: { family: mono, size: 13, weight: 500 }
     empty_title: { family: ui, size: 15, weight: 500 }
     empty_text: { family: ui, size: 13, weight: 400 }
     notice: { family: ui, size: 13, weight: 500 }
@@ -38,45 +28,31 @@ rounded:
   tile: 4
   pill: 6
   popover: 14
-  card: 10
-  hero: 12
-  favicon: 3
 spacing:
   scale: { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }
   header: { gap: 12 }
   list: { pad: 8, gap: 4 }
-  row: { pad_x: 12, gap: 12, text_gap: 2, trailing_gap: 12, tags_gap: 8 }
-  pane: { split_pad_y: 16, detail_pad_y: 24, gap: 12, header_gap: 8 }
+  row: { pad_x: 12, gap: 12, trailing_gap: 12, tags_gap: 8 }
+  pane: { split_pad_y: 16, gap: 12, header_gap: 8 }
   footer: { gap: 16, item_gap: 8, left_gap: 8 }
   panel: { pad: 4, row_pad_x: 8, row_gap: 8, section_pad_top: 8, section_pad_x: 8, section_pad_bottom: 4, rule_margin: 4, search_pad_x: 12, search_gap: 8, crumb_pad_x: 12, crumb_gap: 4, swatch_gap: 2 }
   pill: { pad_x: 8, pad_y: 4, gap: 8 }
-  chip: { pad_x: 8, link_pad_x: 8, link_gap: 4 }
+  chip: { link_gap: 4 }
   keycap: { gap: 2 }
-  empty: { pad_x: 16, icon_gap: 12, title_gap: 4, bar_gap: 8, summary_pad_x: 12, summary_pad_top: 8, summary_pad_bottom: 4 }
-  quote: { pad_left: 12, pad_y: 2 }
-  card: { pad_x: 12, pad_y: 12, pad_right: 40, copy_inset: 8 }
-  link_hero: { pad_x: 12, pad_y: 8, gap: 8 }
-  links: { gap: 4, label_gap: 4, label_pad_top: 2, label_pad_bottom: 4, row_pad_x: 8, row_gap: 8 }
+  empty: { pad_x: 16, icon_gap: 12, title_gap: 4 }
   notice: { gap: 12, hint_gap: 8, bottom: 48 }
 components:
-  window: { width: 860, height: 520, expanded_share: 0.85 }
+  window: { width: 860, height: 520 }
   header: { height: 56, icon: 20, pill_icon: 15, pill_max_width: 220, pill_min_width: 160 }
-  row: { height: 56, bar_width: 2.5, bar_inset: 6, glow: 8, glow_alpha: 0.6, max_tags: 3, key_slot: 42 }
-  chip: { height: 20, icon: 14, link_icon: 12, link_outline_alpha: 0.45 }
+  row: { glow_alpha: 0.6 }
   keycap: { height: 20, width: 20, word_width: 28 }
-  tile: { size: 24, icon: 16, small: 20, small_icon: 13, mini: 18, mini_icon: 12, alpha: 0.15 }
-  favicon: { size: 16 }
+  tile: { small_icon: 13, mini: 18, mini_icon: 12, alpha: 0.15 }
   panel: { width: 220, filter_width: 230, row: 28, search: 36, crumb: 26, max_height: 300, chevron: 14, search_icon: 16, crumb_icon: 12, check: 14, swatch: 8 }
   footer: { height: 40, dot: 6, dot_glow: 6, dot_glow_alpha: 0.7 }
-  split: { list: 0.34, details: 0.36 }
+  split: { details: 0.36 }
   shortcuts: { row: 36, heading: 32, heading_gap_top: 8, heading_gap_bottom: 4, group: 24, app_icon: 20, status_icon: 12, chevron: 14 }
-  empty: { icon: 56, text_max_width: 420, bar_width: 260, bar_height: 4 }
-  detail: { scroll_step: 60 }
-  hero: { thumb_split: 150, thumb_detail: 250, link_icon: 14 }
-  quote: { bar: 3 }
-  links: { row: 28, url_chars: 32, title_share: 0.5 }
+  empty: { icon: 56, text_max_width: 420 }
   notice: { width: 340, icon: 20, check: 13, ring_fill: 0.2, ring_border: 0.4 }
-  pane: { fact_label: 72, tint_alpha: 0.12 }
   border: { hairline: 1 }
 ---
 

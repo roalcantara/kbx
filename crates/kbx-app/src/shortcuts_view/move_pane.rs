@@ -168,8 +168,7 @@ impl ShortcutsView {
             }
         } else {
             match stroke.key.as_str() {
-                "escape" if !m.shift => return self.close_move(window, cx),
-                "enter" if !m.shift => return self.plan_move(window, cx),
+                key @ ("escape" | "enter") if !m.shift => return self.screen_key(key, window, cx),
                 "backspace" => {
                     moving.text.pop();
                 }

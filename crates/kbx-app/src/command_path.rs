@@ -1,28 +1,12 @@
-//! Finds the Skills command without a shell: an app opened from Finder gets
+//! Finds a command without a shell: an app opened from Finder gets
 //! `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, so standard install folders are searched after `PATH`.
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use crate::config::expand_home;
 
-/// The command's name when `skills_command` is not set.
-pub const DEFAULT_SKILLS_COMMAND: &str = "skills";
-
 /// Searched after `PATH`, in order; `~/` is the home folder.
 const INSTALL_DIRS: [&str; 3] = ["/opt/homebrew/bin", "/usr/local/bin", "~/.local/bin"];
-
-/// The Skills command to run: a set path as is, `~/` expanded; a
-/// set name where it is found, else the name itself (running it then fails and says why); with no
-/// setting, `skills` where it is found, else `None` (not configured).
-#[must_use]
-pub fn skills_command(setting: Option<&str>, path_var: Option<&OsStr>, home: &Path) -> Option<PathBuf> {
-    let dirs = search_dirs(path_var, home);
-    match setting.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(path) if path.contains('/') => Some(expand_home(path, home)),
-        Some(name) => Some(find_executable(name, &dirs).unwrap_or_else(|| PathBuf::from(name))),
-        None => find_executable(DEFAULT_SKILLS_COMMAND, &dirs),
-    }
-}
 
 /// The program `name` names: a path as is (`~/` expanded); a bare name where `PATH` or the install
 /// folders have it, else the name itself (spawning it then fails and says why).
@@ -82,23 +66,10 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let (first, second) = (root.path().join("first"), root.path().join("second"));
         fs::create_dir_all(&first).unwrap();
-        fs::write(first.join("skills"), "not executable").unwrap();
-        let found = executable(&second, "skills");
-        assert_eq!(find_executable("skills", &[first, second]), Some(found));
-        assert_eq!(find_executable("skills", &[root.path().join("none")]), None);
-    }
-
-    #[test]
-    fn runs_a_set_path_and_keeps_a_set_name_it_cannot_find() {
-        let home = Path::new("/h");
-        assert_eq!(
-            skills_command(Some("~/bin/skills"), None, home),
-            Some(PathBuf::from("/h/bin/skills"))
-        );
-        assert_eq!(
-            skills_command(Some("kb-test-no-such-command"), None, home),
-            Some(PathBuf::from("kb-test-no-such-command"))
-        );
+        fs::write(first.join("tool"), "not executable").unwrap();
+        let found = executable(&second, "tool");
+        assert_eq!(find_executable("tool", &[first, second]), Some(found));
+        assert_eq!(find_executable("tool", &[root.path().join("none")]), None);
     }
 
     #[test]

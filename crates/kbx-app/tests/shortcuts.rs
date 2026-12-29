@@ -187,7 +187,7 @@ fn ghostty_seen() -> Seen {
 fn launch_with(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<ShortcutsView>) {
     cx.executor().allow_parking();
     let seen = ghostty_seen();
-    let catalog = Catalog::default();
+    let (catalog, _) = Catalog::load(config.overrides());
     cx.update(|cx| {
         gpui_kit::init(cx);
         cx.bind_keys(key_bindings(&catalog, cx));
@@ -1116,6 +1116,32 @@ fn copies_the_keys(cx: &mut TestAppContext) {
 
     run_action(window, "Copy Name", cx);
     assert_eq!(clipboard(cx), Some(shortcut.name));
+}
+
+#[gpui_kit::test]
+fn a_screens_keys_follow_the_catalog(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    cached_config(dir.path(), true);
+    let prefs = dir.path().join(".config/kbx/config.toml");
+    let sources = fs::read_to_string(&prefs).unwrap();
+    fs::write(
+        &prefs,
+        format!("{sources}[screens.shortcuts]\nenter = \"copy-keys\"\ncmd-enter = \"details\"\n"),
+    )
+    .unwrap();
+    let (window, view) = launch_with(cx, Config::load(dir.path(), &dir.path().join("data")).unwrap());
+    wait_refresh_done(&view, cx);
+
+    assert_eq!(
+        cx.read(|cx| view.read(cx).footer_keys()),
+        ["Copy Keys ↵", "Details ⌘↵", "Move… ⌘E", "Collapse ⌘.", "Actions ⌘K"]
+    );
+    let shortcut = selected_shortcut(&view, cx);
+    send_key(window, "enter", cx);
+    assert_eq!(clipboard(cx), Some(shortcut.keys.pretty()));
+    assert!(!cx.read(|cx| view.read(cx).is_showing_details()));
+    send_key(window, "cmd-enter", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
 }
 
 #[gpui_kit::test]

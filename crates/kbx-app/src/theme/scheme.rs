@@ -55,11 +55,9 @@ impl Palette {
         crate::ui::design::Colors {
             window: c("window"),
             mantle: c("mantle"),
-            crust: c("crust"),
             selected: c("selected"),
             hover: c("hover"),
             badge: c("badge"),
-            code: c("code"),
             edge: c("edge"),
             ring: c("ring"),
             text: c("text"),
@@ -69,7 +67,6 @@ impl Palette {
             blue: c("blue"),
             green: c("green"),
             peach: c("peach"),
-            pink: c("pink"),
             yellow: c("yellow"),
             red: c("red"),
         }

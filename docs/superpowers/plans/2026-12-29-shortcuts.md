@@ -789,14 +789,14 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Check the pages**: page 22 loads nothing from a page to be deleted, and 02, 03, 18 and 19 still draw. 01-list stays if they load it.
-- [ ] **Step 2: Write the failing test** `an_old_setting_is_ignored_with_a_notice` in `config.rs`: `sources_path = "x"` loads, with a notice that names it. In `cli.rs`: `sync_is_gone`, `--sync` is refused with the usage text.
-- [ ] **Step 3: Run them.** Expected: FAIL, both are still accepted.
-- [ ] **Step 4: Delete** the app's files, then the domain's, building after each group. Remove the catalog's `types`, unused actions, screens, panel lists and messages, and the tokens only the old screens used.
-- [ ] **Step 5: Remove the dependencies**: `rusqlite`, `fmt-rs`, `base64`, `walkdir`, GPUI Kit's `tree-sitter*` features, the `gpui_platform_macos` patch, and any the build no longer uses, which also ends the hold on `tree-sitter-sequel` (kept only in `Cargo.lock`); remove exceptions in `deny.toml` that no crate needs.
-- [ ] **Step 6: Search for leftovers**: `git grep -niE 'knowledge|cheat|bookmark|kodexb|skills_command|sqlite|fts5|favicon|tag.image|showcase'`, outside `tools/tags`, `docs/adr`, `docs/superpowers`, `CHANGELOG.md` and `TODO.md`. What may remain: the notes file's default path (`~/.config/kodexb/…`), and documents that Task 18 rewrites.
-- [ ] **Step 7: Run the tests and the gate**: PASS. `tools/tags` tests still pass: `bun test tools/tags`.
-- [ ] **Step 8: Commit** `refactor!: Remove the knowledge base`, with a `BREAKING CHANGE:` footer saying that `kbx.db` can be deleted. semantic-release turns that footer into version 1.0.0: confirm it with the owner before the pull request.
+- [x] **Step 1: Check the pages**: page 22 loads nothing from a page to be deleted, and 02, 03, 18 and 19 still draw. 01-list stays if they load it.
+- [x] **Step 2: Write the failing test** `an_old_setting_is_ignored_with_a_notice` in `config.rs`: `sources_path = "x"` loads, with a notice that names it. In `cli.rs`: `sync_is_gone`, `--sync` is refused with the usage text.
+- [x] **Step 3: Run them.** Expected: FAIL, both are still accepted.
+- [x] **Step 4: Delete** the app's files, then the domain's, building after each group. Remove the catalog's `types`, unused actions, screens, panel lists and messages, and the tokens only the old screens used.
+- [x] **Step 5: Remove the dependencies**: `rusqlite`, `fmt-rs`, `base64`, `walkdir`, GPUI Kit's `tree-sitter*` features, the `gpui_platform_macos` patch, and any the build no longer uses, which also ends the hold on `tree-sitter-sequel` (kept only in `Cargo.lock`); remove exceptions in `deny.toml` that no crate needs.
+- [x] **Step 6: Search for leftovers**: `git grep -niE 'knowledge|cheat|bookmark|kodexb|skills_command|sqlite|fts5|favicon|tag.image|showcase'`, outside `tools/tags`, `docs/adr`, `docs/superpowers`, `CHANGELOG.md` and `TODO.md`. What may remain: the notes file's default path (`~/.config/kodexb/…`), and documents that Task 18 rewrites.
+- [x] **Step 7: Run the tests and the gate**: PASS. `tools/tags` tests still pass: `bun test tools/tags`.
+- [x] **Step 8: Commit** `refactor!: Remove the knowledge base`, with a `BREAKING CHANGE:` footer saying that `kbx.db` can be deleted. semantic-release turns that footer into version 1.0.0: confirm it with the owner before the pull request.
 
 ### Task 18: Documents, screenshots and the final check
 

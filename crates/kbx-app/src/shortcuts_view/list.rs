@@ -1,9 +1,11 @@
 //! The virtualized shortcuts list and sticky app heading overlay.
 
 use gpui_kit::base::Selectable as _;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{h_flex, v_virtual_list};
 use gpui_kit::{
-    AnyElement, Context, FontWeight, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div, svg,
+    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, div, svg,
 };
 use kbx_domain::board::Status;
 use kbx_domain::find::Query;
@@ -14,7 +16,7 @@ use super::ShortcutsView;
 use crate::catalog::fill;
 use crate::ui::app_heading::{AppHeading, heading_band};
 use crate::ui::design::{TextRoleExt as _, design, pt};
-use crate::ui::empty_view::{EmptyView, Sentence};
+use crate::ui::empty_view::EmptyView;
 use crate::ui::shortcut_row::{ShortcutRow, cap_runs, caps};
 
 /// Height in points of one [`Line`] in the virtual list.
@@ -61,6 +63,7 @@ impl ShortcutsView {
                 .collect::<Vec<_>>()
                 .join(" ")
         });
+        let note = m.free_note.clone();
         let subtitle = fill(&m.free_keys_with, &[("keys", &mods_pretty), ("app", app)]);
 
         div()
@@ -69,7 +72,9 @@ impl ShortcutsView {
             .pb(pt(s.heading_gap_bottom))
             .child(
                 heading_band()
+                    .id("free-keys")
                     .bg(colors.badge)
+                    .tooltip(move |window, cx| Tooltip::new(note.clone()).build(window, cx))
                     .child(
                         div()
                             .flex_none()
@@ -226,7 +231,7 @@ impl ShortcutsView {
     pub(super) fn render_list(&self, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let d = design();
         if let Some((title, body)) = self.empty_state() {
-            return EmptyView::new("keyboard", d.colors.faint, title, Sentence::of(&body, "")).into_any_element();
+            return EmptyView::new("keyboard", d.colors.faint, title, body).into_any_element();
         }
 
         let sticky = self

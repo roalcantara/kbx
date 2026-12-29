@@ -1,8 +1,0 @@
-# Third-party crates
-
-Third-party crates patched for kbx through `[patch.crates-io]` in the workspace `Cargo.toml`. Each is the published
-release with the smallest change that fixes it; drop it as soon as an upstream release does.
-
-| Crate                       | Why                                                                                                                                                                                                     | Change                                                                                                                                                                                    | Drop when                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `gpui_platform_macos 0.3.0` | GPUI resizes a window by `setContentSize`, which keeps its bottom-left corner, and has no API to move a window: kbx's ⌘⇧F size toggle (DESIGN.md, Layout) would push the panel off the screen's centre. | `src/window.rs` `resize`: sets the frame around the old frame's centre (`setFrame:display:`) instead of the content size. kbx's panel has no title bar, so frame and content sizes match. | GPUI can position or centre a window. Apache-2.0. |

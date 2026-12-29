@@ -85,25 +85,6 @@ impl WhenSomeCount for Div {
     }
 }
 
-/// The entry's tile, its file in mono and the copy-path keycap.
-#[must_use]
-pub fn entry_status(tile: impl IntoElement, file: impl Into<SharedString>, copy_caps: impl Into<SharedString>) -> Div {
-    let d = design();
-    h_flex()
-        .min_w_0()
-        .items_center()
-        .gap(pt(d.spacing.footer.left_gap))
-        .child(tile)
-        .child(
-            div()
-                .truncate()
-                .font_family(d.typography.mono.clone())
-                .text_color(d.colors.muted)
-                .child(file.into()),
-        )
-        .child(keycap(copy_caps, ChipState::Live))
-}
-
 /// A key on the right: its label in muted text and its keycap.
 #[must_use]
 pub fn key_item(label: impl Into<SharedString>, keys_caps: impl Into<SharedString>) -> Div {

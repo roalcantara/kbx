@@ -1,4 +1,4 @@
-//! The kbx search panel: a resident GPUI Kit app over `kbx-domain`, opened by a global hotkey.
+//! The kbx shortcuts panel: a resident GPUI Kit app over `kbx-domain`, opened by a global hotkey.
 //!
 //! `main` only resolves the configuration and calls [`run`]; everything else is a module here,
 //! so the UI integration tests build the same views the app shows. Only what `main` and those
@@ -6,32 +6,19 @@
 
 #![warn(missing_docs)]
 
-mod actions;
 mod assets;
 pub mod catalog;
 pub mod cli;
 pub mod command_path;
 pub mod config;
 pub mod editor;
-pub mod entry_list;
-mod filter;
-#[cfg(test)]
-mod fixture;
-mod http;
 pub mod keys;
 pub mod mac;
-pub mod navigator;
 mod panel;
-mod presentation;
-pub mod report_list;
-pub mod search_view;
 pub mod shortcuts_view;
-pub mod sync_view;
-mod tag_images;
 pub mod theme;
 mod trace;
 mod ui;
-pub mod window_size;
 
 use gpui_kit::component::{Theme, ThemeMode, ThemeRegistry};
 
@@ -72,51 +59,47 @@ pub fn apply_palette(palette: theme::scheme::Palette, cx: &mut gpui_kit::App) {
 /// problems found before there was a window to report them in, such as unreadable preferences.
 /// `trace` logs the show and keystroke latencies to stderr (`kbx --trace`).
 pub fn run(config: Config, notices: Vec<String>, trace: bool) {
-    gpui_kit::application()
-        .with_assets(assets::KbAssets)
-        // Remote images (favicons, thumbnails) need a client; GPUI gives native apps none.
-        .with_http_client(std::sync::Arc::new(http::CurlClient))
-        .run(move |cx| {
-            gpui_kit::init(cx);
-            cx.set_app_identity(APP_ID, "kbx");
-            if let Err(error) = ui::design::load_fonts(cx) {
-                #[expect(clippy::print_stderr, reason = "a font failed to load before any window exists")]
+    gpui_kit::application().with_assets(assets::KbAssets).run(move |cx| {
+        gpui_kit::init(cx);
+        cx.set_app_identity(APP_ID, "kbx");
+        if let Err(error) = ui::design::load_fonts(cx) {
+            #[expect(clippy::print_stderr, reason = "a font failed to load before any window exists")]
+            {
+                eprintln!("kbx: {error}");
+            }
+        }
+        let mut notices = notices;
+        let dir = config.themes_dir();
+        if let Err(error) = theme::folder::seed(&dir) {
+            // Runs before the user's catalog overrides load, so it uses the shipped catalog's words.
+            let m = crate::catalog::shipped_messages();
+            let notice = crate::catalog::fill(
+                &m.themes_seed_failed,
+                &[("dir", &dir.display().to_string()), ("error", &error.to_string())],
+            );
+            notices.push(notice);
+        }
+        let (_, palette, theme_notices) =
+            theme::resolve(&dir, config.theme(), &ui::design::design().theme, config.colors());
+        notices.extend(theme_notices);
+        theme::set_active(palette);
+        init_theme(cx);
+        if trace {
+            trace::enable(cx);
+        }
+        let opening = panel::open(config, notices, cx);
+        cx.spawn(async move |cx: &mut gpui_kit::AsyncApp| {
+            if let Err(error) = opening.await {
+                #[expect(
+                    clippy::print_stderr,
+                    reason = "the window failed to open: stderr is the only channel left"
+                )]
                 {
                     eprintln!("kbx: {error}");
                 }
+                cx.update(|cx| cx.quit());
             }
-            let mut notices = notices;
-            let dir = config.themes_dir();
-            if let Err(error) = theme::folder::seed(&dir) {
-                // Runs before the user's catalog overrides load, so it uses the shipped catalog's words.
-                let m = crate::catalog::shipped_messages();
-                let notice = crate::catalog::fill(
-                    &m.themes_seed_failed,
-                    &[("dir", &dir.display().to_string()), ("error", &error.to_string())],
-                );
-                notices.push(notice);
-            }
-            let (_, palette, theme_notices) =
-                theme::resolve(&dir, config.theme(), &ui::design::design().theme, config.colors());
-            notices.extend(theme_notices);
-            theme::set_active(palette);
-            init_theme(cx);
-            if trace {
-                trace::enable(cx);
-            }
-            let opening = panel::open(config, notices, cx);
-            cx.spawn(async move |cx: &mut gpui_kit::AsyncApp| {
-                if let Err(error) = opening.await {
-                    #[expect(
-                        clippy::print_stderr,
-                        reason = "the window failed to open: stderr is the only channel left"
-                    )]
-                    {
-                        eprintln!("kbx: {error}");
-                    }
-                    cx.update(|cx| cx.quit());
-                }
-            })
-            .detach();
-        });
+        })
+        .detach();
+    });
 }
