@@ -41,7 +41,7 @@ timeout = "1s"
 
 [doctor.checks.graph_crg_gitignore]
 description = "The repo ignores .code-review-graph"
-run = "git check-ignore -q .code-review-graph"
+run = "git check-ignore -q .code-review-graph/"
 hint = "Add `.code-review-graph/` to .gitignore."
 timeout = "1s"
 
@@ -77,7 +77,7 @@ timeout = "1s"
 
 [doctor.checks.graph_graphify_gitignore]
 description = "The repo ignores graphify-out"
-run = "git check-ignore -q graphify-out"
+run = "git check-ignore -q graphify-out/"
 hint = "Add `graphify-out/` to .gitignore."
 timeout = "1s"
 
@@ -106,7 +106,8 @@ cargo-binstall = "1.25.3"
 # Packages kbx.app, so macOS only.
 "cargo:cargo-packager" = { version = "0.11.8", os = ["macos"] }
 "cargo:cargo-nextest" = "0.9.148"
-"cargo:https://github.com/RayanBO/todo/" = "tag:v0.2.9"
+# The task list, TODO.md (its REF comments show how to use it).
+"cargo:https://github.com/roalcantara/xcheck" = { version = "tag:v0.1.0", crate = "xc" }
 dprint = "0.63.0"
 hk = { version = "2.6.0", workflow = "release.yml" }
 jq = "1.8.2"

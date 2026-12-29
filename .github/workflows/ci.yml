@@ -19,9 +19,9 @@ permissions: {}
 env:
   CI: true
   CARGO_TERM_COLOR: always
-  # Tools in mise.toml that no CI job runs: local developer tools (the code graphs, fnox, the todo CLI), and
+  # Tools in mise.toml that no CI job runs: local developer tools (the code graphs, fnox, the xc task CLI), and
   # commit-check with the Python it runs on (only the local commit-msg and branch hooks use it).
-  MISE_DISABLE_TOOLS: cargo:https://github.com/RayanBO/todo/,github:zzet/gortex,pipx:code-review-graph,pipx:graphifyy,fnox,pipx:commit-check,python
+  MISE_DISABLE_TOOLS: cargo:https://github.com/roalcantara/xcheck,github:zzet/gortex,pipx:code-review-graph,pipx:graphifyy,fnox,pipx:commit-check,python
 
 jobs:
   lint:
