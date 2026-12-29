@@ -1,0 +1,25 @@
+version = 1
+revision = 5
+requires-python = ">=3.11"
+
+[options]
+exclude-newer = "2026-12-28T06:42:19.665263Z"
+
+[[package]]
+name = "commit-check"
+version = "2.29.0"
+source = { registry = "https://pypi.org/simple/" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/38/a1/897ff0970b609c371a1f81c079499f6ca4678bc999cc730e71d659d97cff/commit_check-2.29.0-py3-none-any.whl", hash = "sha256:017d6e2b8b1c0b4f229e02d2c6034afba4dc5ef8b130a242cd21d8c2e7940577", size = 151804, upload-time = "2026-12-22T11:51:24.874Z" },
+]
+
+[[package]]
+name = "mise-pypi-tool-environment"
+version = "0.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "commit-check" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "commit-check", specifier = "==2.29.0" }]

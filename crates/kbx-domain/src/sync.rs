@@ -473,6 +473,15 @@ mod tests {
         root
     }
 
+    /// `sources`, synced: the sources directory, the index's directory and the index.
+    fn indexed(files: &[(&str, &str)]) -> (tempfile::TempDir, tempfile::TempDir, PathBuf) {
+        let root = sources(files);
+        let db = tempfile::tempdir().unwrap();
+        let path = db.path().join("kbx.db");
+        sync_knowledge_base(root.path(), &path, &AtomicBool::new(false), |_| {}).unwrap();
+        (root, db, path)
+    }
+
     fn count(path: &Path, table: &str) -> i64 {
         open_database(path)
             .unwrap()
@@ -505,10 +514,7 @@ mod tests {
 
     #[test]
     fn a_cancelled_sync_leaves_the_previous_index() {
-        let root = sources(&[("a.yml", "notes:\n  one: {}\n")]);
-        let db = tempfile::tempdir().unwrap();
-        let path = db.path().join("kbx.db");
-        sync_knowledge_base(root.path(), &path, &AtomicBool::new(false), |_| {}).unwrap();
+        let (root, _db, path) = indexed(&[("a.yml", "notes:\n  one: {}\n")]);
         fs::write(root.path().join("a.yml"), "notes:\n  one: {}\n  two: {}\n").unwrap();
         let result = sync_knowledge_base(root.path(), &path, &AtomicBool::new(true), |_| {});
         assert!(matches!(result, Err(SyncError::Cancelled)));
@@ -517,10 +523,7 @@ mod tests {
 
     #[test]
     fn lists_types_and_tags_from_a_read_only_connection() {
-        let root = sources(&[("a.yml", "notes:\n  one: {tags: [b, a]}\ncommands:\n  ls: {tags: [a]}\n")]);
-        let db = tempfile::tempdir().unwrap();
-        let path = db.path().join("kbx.db");
-        sync_knowledge_base(root.path(), &path, &AtomicBool::new(false), |_| {}).unwrap();
+        let (_root, _db, path) = indexed(&[("a.yml", "notes:\n  one: {tags: [b, a]}\ncommands:\n  ls: {tags: [a]}\n")]);
         let connection = open_readonly(&path).unwrap();
         assert_eq!(crate::search::entry_types(&connection).unwrap(), ["commands", "notes"]);
         assert_eq!(crate::search::tags(&connection).unwrap(), ["a", "b"]);
@@ -586,10 +589,7 @@ mod tests {
 
     #[test]
     fn a_yaml_sync_keeps_the_rows_of_other_sources() {
-        let root = sources(&[("a.yml", "notes:\n  one: {}\n")]);
-        let db = tempfile::tempdir().unwrap();
-        let path = db.path().join("kbx.db");
-        sync_knowledge_base(root.path(), &path, &AtomicBool::new(false), |_| {}).unwrap();
+        let (root, _db, path) = indexed(&[("a.yml", "notes:\n  one: {}\n")]);
         open_database(&path)
             .unwrap()
             .execute(
@@ -646,6 +646,13 @@ mod tests {
         try_run(selection, sources, skills, db, cancel).unwrap()
     }
 
+    /// Indexes one skill, `tdd`, and returns the command that lists it.
+    fn index_one_skill(home: &Path, sources: &Path, db: &Path) -> PathBuf {
+        let good = fake_skills(home, &skills_json(home, &["tdd"]), "", 0);
+        run(Selection::Skills, sources, Some(&good), db, false);
+        good
+    }
+
     fn try_run(
         selection: Selection,
         sources: &Path,
@@ -695,8 +702,7 @@ mod tests {
         let root = sources(&[]);
         let home = tempfile::tempdir().unwrap();
         let db = home.path().join("kbx.db");
-        let good = fake_skills(home.path(), &skills_json(home.path(), &["tdd"]), "", 0);
-        run(Selection::Skills, root.path(), Some(&good), &db, false);
+        let _good = index_one_skill(home.path(), root.path(), &db);
 
         let failing = [
             fake_skills(home.path(), "[]", "", 1),
@@ -794,8 +800,7 @@ mod tests {
         run(Selection::All, root.path(), Some(&failing), &db, false);
         assert_eq!(count_source(&db, "yaml"), 1);
 
-        let good = fake_skills(home.path(), &skills_json(home.path(), &["tdd"]), "", 0);
-        run(Selection::Skills, root.path(), Some(&good), &db, false);
+        let good = index_one_skill(home.path(), root.path(), &db);
         let result = try_run(Selection::Skills, root.path(), Some(&good), &db, true);
         assert!(matches!(result, Err(SyncError::Cancelled)));
         assert_eq!(count_source(&db, "skills"), 1, "a cancelled source commits nothing");

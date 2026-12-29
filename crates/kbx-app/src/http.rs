@@ -9,8 +9,20 @@ use std::thread;
 use futures::FutureExt as _;
 use futures::channel::oneshot;
 use futures::future::BoxFuture;
+use gpui_kit::Result;
 use gpui_kit::http_client::http::HeaderValue;
-use gpui_kit::http_client::{AsyncBody, HttpClient, Request, Response, Result, Url, anyhow};
+use gpui_kit::http_client::{AsyncBody, HttpClient, Request, Response, Url};
+
+/// Why an image could not be fetched.
+#[derive(Debug, thiserror::Error)]
+enum FetchError {
+    /// The thread fetching it ended without an answer.
+    #[error("the request for an image was dropped")]
+    Dropped,
+    /// `curl` failed: what it said.
+    #[error("couldn't fetch {url}: {reason}")]
+    Failed { url: String, reason: String },
+}
 
 /// Fetches with `/usr/bin/curl`.
 #[derive(Debug, Default)]
@@ -32,12 +44,7 @@ impl HttpClient for CurlClient {
             // The receiver is gone when GPUI no longer wants the image; nothing to report then.
             let _ = sender.send(fetch(&url));
         });
-        async move {
-            receiver
-                .await
-                .map_err(|_| anyhow!("the request for an image was dropped"))?
-        }
-        .boxed()
+        async move { receiver.await.map_err(|_| FetchError::Dropped)? }.boxed()
     }
 }
 
@@ -50,10 +57,11 @@ fn fetch(url: &str) -> Result<Response<AsyncBody>> {
         .arg(url)
         .output()?;
     if !output.status.success() {
-        return Err(anyhow!(
-            "couldn't fetch {url}: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        return Err(FetchError::Failed {
+            url: url.to_owned(),
+            reason: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        }
+        .into());
     }
     Ok(Response::builder().status(200).body(AsyncBody::from(output.stdout))?)
 }

@@ -249,39 +249,134 @@ macro_rules! points {
     };
 }
 
-points!(/// The GPUI Kit Design Guides' spacing ramp: every spacing value is one of these.
-    #[cfg_attr(not(test), expect(dead_code, reason = "a test keeps every spacing token on it; views read the tokens"))]
-    Scale { xxs, xs, sm, md, lg, xl, xxl });
-points!(/// The header's spacing.
-    HeaderSpacing { gap });
-points!(/// The list's spacing.
-    ListSpacing { pad, gap });
-points!(/// A row's spacing.
-    RowSpacing { pad_x, gap, text_gap, trailing_gap, tags_gap });
-points!(/// The entry view's spacing.
-    PaneSpacing { split_pad_y, detail_pad_y, gap, header_gap });
-points!(/// The footer's spacing.
-    FooterSpacing { gap, item_gap, left_gap });
-points!(/// The action panel's spacing.
-    PanelSpacing { pad, row_pad_x, row_gap, section_pad_top, section_pad_x, section_pad_bottom, rule_margin, search_pad_x, search_gap, crumb_pad_x, crumb_gap, swatch_gap });
-points!(/// The filter pill's spacing.
-    PillSpacing { pad_x, pad_y, gap });
-points!(/// A chip's spacing.
-    ChipSpacing { pad_x, link_pad_x, link_gap });
-points!(/// A keycap's spacing: `gap` between the caps of one shortcut.
-    KeycapSpacing { gap });
-points!(/// The empty view's spacing.
-    EmptySpacing { pad_x, icon_gap, title_gap, bar_gap, summary_pad_x, summary_pad_top, summary_pad_bottom });
-points!(/// The quote's spacing.
-    QuoteSpacing { pad_left, pad_y });
-points!(/// The command card's spacing.
-    CardSpacing { pad_x, pad_y, pad_right, copy_inset });
-points!(/// The link hero's spacing.
-    LinkHeroSpacing { pad_x, pad_y, gap });
-points!(/// The Links section's spacing.
-    LinksSpacing { gap, label_gap, label_pad_top, label_pad_bottom, row_pad_x, row_gap });
-points!(/// The notice's spacing.
-    NoticeSpacing { gap, hint_gap, bottom });
+points!(
+    /// The GPUI Kit Design Guides' spacing ramp: every spacing value is one of these.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "a test keeps every spacing token on it; views read the tokens")
+    )]
+    Scale {
+        xxs,
+        xs,
+        sm,
+        md,
+        lg,
+        xl,
+        xxl
+    }
+);
+points!(
+    /// The header's spacing.
+    HeaderSpacing { gap }
+);
+points!(
+    /// The list's spacing.
+    ListSpacing { pad, gap }
+);
+points!(
+    /// A row's spacing.
+    RowSpacing {
+        pad_x,
+        gap,
+        text_gap,
+        trailing_gap,
+        tags_gap
+    }
+);
+points!(
+    /// The entry view's spacing.
+    PaneSpacing {
+        split_pad_y,
+        detail_pad_y,
+        gap,
+        header_gap
+    }
+);
+points!(
+    /// The footer's spacing.
+    FooterSpacing {
+        gap,
+        item_gap,
+        left_gap
+    }
+);
+points!(
+    /// The action panel's spacing.
+    PanelSpacing {
+        pad,
+        row_pad_x,
+        row_gap,
+        section_pad_top,
+        section_pad_x,
+        section_pad_bottom,
+        rule_margin,
+        search_pad_x,
+        search_gap,
+        crumb_pad_x,
+        crumb_gap,
+        swatch_gap
+    }
+);
+points!(
+    /// The filter pill's spacing.
+    PillSpacing { pad_x, pad_y, gap }
+);
+points!(
+    /// A chip's spacing.
+    ChipSpacing {
+        pad_x,
+        link_pad_x,
+        link_gap
+    }
+);
+points!(
+    /// A keycap's spacing: `gap` between the caps of one shortcut.
+    KeycapSpacing { gap }
+);
+points!(
+    /// The empty view's spacing.
+    EmptySpacing {
+        pad_x,
+        icon_gap,
+        title_gap,
+        bar_gap,
+        summary_pad_x,
+        summary_pad_top,
+        summary_pad_bottom
+    }
+);
+points!(
+    /// The quote's spacing.
+    QuoteSpacing { pad_left, pad_y }
+);
+points!(
+    /// The command card's spacing.
+    CardSpacing {
+        pad_x,
+        pad_y,
+        pad_right,
+        copy_inset
+    }
+);
+points!(
+    /// The link hero's spacing.
+    LinkHeroSpacing { pad_x, pad_y, gap }
+);
+points!(
+    /// The Links section's spacing.
+    LinksSpacing {
+        gap,
+        label_gap,
+        label_pad_top,
+        label_pad_bottom,
+        row_pad_x,
+        row_gap
+    }
+);
+points!(
+    /// The notice's spacing.
+    NoticeSpacing { gap, hint_gap, bottom }
+);
 
 /// Spacing, by component.
 #[derive(Debug, Clone, Deserialize)]
@@ -309,42 +404,149 @@ pub struct Spacing {
     pub notice: NoticeSpacing,
 }
 
-points!(/// The window's sizes.
-    WindowSize { width, height, expanded_share });
-points!(/// The header's sizes; `pill_min_width` keeps the filter pill's width when its label changes.
-    HeaderSize { height, icon, pill_icon, pill_max_width, pill_min_width });
-points!(/// A row's sizes; `key_slot` holds `↵` or `⌘ n` at one width.
-    RowSize { height, bar_width, bar_inset, glow, glow_alpha, max_tags, key_slot });
-points!(/// A chip's sizes; `link_outline_alpha` is the link pill's outline.
-    ChipSize { height, icon, link_icon, link_outline_alpha });
-points!(/// A keycap's sizes: one key's cap, and a word key's (`esc`).
-    KeycapSize { height, width, word_width });
-points!(/// The type tile's sizes.
-    TileSize { size, icon, small, small_icon, mini, mini_icon, alpha });
-points!(/// The favicon's sizes.
-    FaviconSize { size });
-points!(/// The action panel's sizes.
-    PanelSize { width, filter_width, row, search, crumb, max_height, chevron, search_icon, crumb_icon, check, swatch });
-points!(/// The footer's sizes.
-    FooterSize { height, dot, dot_glow, dot_glow_alpha });
-points!(/// The split's shares.
-    SplitSize { list });
-points!(/// The empty view's sizes.
-    EmptySize { icon, text_max_width, bar_width, bar_height });
-points!(/// The detail screen's scrolling.
-    DetailSize { scroll_step });
-points!(/// The hero's sizes.
-    HeroSize { thumb_split, thumb_detail, link_icon });
-points!(/// The quote's sizes.
-    QuoteSize { bar });
-points!(/// The Links section's sizes.
-    LinksSize { row, url_chars, title_share });
-points!(/// The notice's sizes.
-    NoticeSize { width, icon, check, ring_fill, ring_border });
-points!(/// Borders.
-    BorderSize { hairline });
-points!(/// The pane's sizes.
-    PaneSize { fact_label, tint_alpha });
+points!(
+    /// The window's sizes.
+    WindowSize {
+        width,
+        height,
+        expanded_share
+    }
+);
+points!(
+    /// The header's sizes; `pill_min_width` keeps the filter pill's width when its label changes.
+    HeaderSize {
+        height,
+        icon,
+        pill_icon,
+        pill_max_width,
+        pill_min_width
+    }
+);
+points!(
+    /// A row's sizes; `key_slot` holds `↵` or `⌘ n` at one width.
+    RowSize {
+        height,
+        bar_width,
+        bar_inset,
+        glow,
+        glow_alpha,
+        max_tags,
+        key_slot
+    }
+);
+points!(
+    /// A chip's sizes; `link_outline_alpha` is the link pill's outline.
+    ChipSize {
+        height,
+        icon,
+        link_icon,
+        link_outline_alpha
+    }
+);
+points!(
+    /// A keycap's sizes: one key's cap, and a word key's (`esc`).
+    KeycapSize {
+        height,
+        width,
+        word_width
+    }
+);
+points!(
+    /// The type tile's sizes.
+    TileSize {
+        size,
+        icon,
+        small,
+        small_icon,
+        mini,
+        mini_icon,
+        alpha
+    }
+);
+points!(
+    /// The favicon's sizes.
+    FaviconSize { size }
+);
+points!(
+    /// The action panel's sizes.
+    PanelSize {
+        width,
+        filter_width,
+        row,
+        search,
+        crumb,
+        max_height,
+        chevron,
+        search_icon,
+        crumb_icon,
+        check,
+        swatch
+    }
+);
+points!(
+    /// The footer's sizes.
+    FooterSize {
+        height,
+        dot,
+        dot_glow,
+        dot_glow_alpha
+    }
+);
+points!(
+    /// The split's shares.
+    SplitSize { list }
+);
+points!(
+    /// The empty view's sizes.
+    EmptySize {
+        icon,
+        text_max_width,
+        bar_width,
+        bar_height
+    }
+);
+points!(
+    /// The detail screen's scrolling.
+    DetailSize { scroll_step }
+);
+points!(
+    /// The hero's sizes.
+    HeroSize {
+        thumb_split,
+        thumb_detail,
+        link_icon
+    }
+);
+points!(
+    /// The quote's sizes.
+    QuoteSize { bar }
+);
+points!(
+    /// The Links section's sizes.
+    LinksSize {
+        row,
+        url_chars,
+        title_share
+    }
+);
+points!(
+    /// The notice's sizes.
+    NoticeSize {
+        width,
+        icon,
+        check,
+        ring_fill,
+        ring_border
+    }
+);
+points!(
+    /// Borders.
+    BorderSize { hairline }
+);
+points!(
+    /// The pane's sizes.
+    PaneSize { fact_label, tint_alpha }
+);
 
 /// Component sizes.
 #[derive(Debug, Clone, Deserialize)]

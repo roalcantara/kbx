@@ -288,9 +288,15 @@ for (const screen of screens) {
 }
 '''
 
+["design:probe"]
+description = "Build the key and window driver design:shots uses (tmp/bin/probe)"
+sources = ["tools/design/probe.swift"]
+outputs = ["tmp/bin/probe"]
+run = "mkdir -p tmp/bin && swiftc -O -o tmp/bin/probe tools/design/probe.swift"
+
 ["design:shots"]
 description = "Capture kbx on the showcase corpus, every screen, compact and expanded, into tools/design/shots (needs Accessibility and Screen Recording for the terminal, and ⌥K free)"
-depends = ["probes"]
+depends = ["design:probe"]
 usage = 'flag "--scale <n>" help="1 to save at 1× (owner O2, option B); the screen scale by default"'
 run = '''
 #!/usr/bin/env bun
@@ -357,7 +363,7 @@ const reset = () => {
 }
 
 run(['cargo', 'build', '--release', '-p', 'kbx-app'])
-if (!existsSync(probe)) throw new Error(`need ${probe}; run mise run probes`)
+if (!existsSync(probe)) throw new Error(`need ${probe}; run mise run design:probe`)
 rmSync(out, { recursive: true, force: true }) // a screen no longer captured must not linger
 mkdirSync(out, { recursive: true })
 

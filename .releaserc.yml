@@ -14,13 +14,13 @@ plugins:
           - { type: feat, section: Features }
           - { type: fix, section: Bug Fixes }
           - { type: perf, section: Performance }
-          - { type: ref, hidden: true }
-          - { type: docs, hidden: true }
-          - { type: chore, hidden: true }
-          - { type: test, hidden: true }
-          - { type: ci, hidden: true }
-          - { type: build, hidden: true }
-          - { type: style, hidden: true }
+          - { type: ref, effect: hidden }
+          - { type: docs, effect: hidden }
+          - { type: chore, effect: hidden }
+          - { type: test, effect: hidden }
+          - { type: ci, effect: hidden }
+          - { type: build, effect: hidden }
+          - { type: style, effect: hidden }
   - - '@semantic-release/changelog'
     - changelogFile: CHANGELOG.md
       changelogTitle: |-

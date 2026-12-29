@@ -374,25 +374,32 @@ impl SearchView {
         let search = Self::nav_captures(div(), cx)
             .child(Input::new(&self.panel_query).appearance(false).p_0())
             .into_any_element();
-        panel(&page.page, &visible, self.panel_selected, &self.panel_scroll, Some(search), width, &on_row)
-            .id("action-panel")
-            .key_context(crate::keys::PANEL_CONTEXT)
-            .track_focus(&self.panel_focus)
-            // The panel handles its own keys, so they work on the submenus (no search field)
-            // and never reach the popover's own `Confirm`/`Cancel`, which would toggle it shut.
-            .on_action(cx.listener(|this, event: &Confirm, window, cx| {
-                this.confirm(this.panel_selected, event.secondary, window, cx);
-                cx.stop_propagation();
-            }))
-            .on_action(cx.listener(|this, _: &crate::keys::ScreenShiftCmdEnter, window, cx| {
-                this.confirm_chord("shift-cmd-enter", window, cx);
-                cx.stop_propagation();
-            }))
-            .on_action(cx.listener(|this, event: &Back, window, cx| {
-                this.back(event, window, cx);
-                cx.stop_propagation();
-            }))
-
-            .into_any_element()
+        panel(
+            &page.page,
+            &visible,
+            self.panel_selected,
+            &self.panel_scroll,
+            Some(search),
+            width,
+            &on_row,
+        )
+        .id("action-panel")
+        .key_context(crate::keys::PANEL_CONTEXT)
+        .track_focus(&self.panel_focus)
+        // The panel handles its own keys, so they work on the submenus (no search field)
+        // and never reach the popover's own `Confirm`/`Cancel`, which would toggle it shut.
+        .on_action(cx.listener(|this, event: &Confirm, window, cx| {
+            this.confirm(this.panel_selected, event.secondary, window, cx);
+            cx.stop_propagation();
+        }))
+        .on_action(cx.listener(|this, _: &crate::keys::ScreenShiftCmdEnter, window, cx| {
+            this.confirm_chord("shift-cmd-enter", window, cx);
+            cx.stop_propagation();
+        }))
+        .on_action(cx.listener(|this, event: &Back, window, cx| {
+            this.back(event, window, cx);
+            cx.stop_propagation();
+        }))
+        .into_any_element()
     }
 }

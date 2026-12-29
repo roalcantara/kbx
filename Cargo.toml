@@ -7,19 +7,19 @@ exclude = ["crates/third-party"]
 [workspace.package]
 version = "0.6.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.101"
 license = "MIT"
 publish = false
 repository = "https://github.com/roalcantara/kbx"
 
 [workspace.dependencies]
-base64 = "0.22"
-dirs = "6"
+base64 = "0.23"
+dirs = "7"
 fmt-rs = "=0.1.0"
 futures = "0.3"
-global-hotkey = "0.8"
+global-hotkey = "0.11"
 # The grammars cover every fence language in the corpus (see docs/adr/0005); json and plain text are built in.
-gpui-kit = { version = "=0.7.1", features = [
+gpui-kit = { version = "=1.2.0", features = [
   "tree-sitter",
   "tree-sitter-bash",
   "tree-sitter-javascript",
@@ -34,16 +34,16 @@ gpui-kit = { version = "=0.7.1", features = [
 ] }
 indexmap = "2"
 kbx-domain = { path = "crates/kbx-domain" }
-rusqlite = { version = "0.37", features = ["bundled"] }
-saphyr = "0.1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+saphyr = "0.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-shlex = "1"
+shlex = "2"
 tempfile = "3"
 thiserror = "2"
-toml = "0.9"
+toml = "1"
 toml_edit = "0.25"
-walkdir = "2"
+walkdir = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -69,8 +69,6 @@ panic = "abort"
 strip = true
 debug = false
 
-# block 0.1.6, under GPUI Kit's macOS layers, declares a static of an uninhabited type, which
-# future Rust rejects. Its one-line fix, until GPUI Kit moves off it (crates/third-party/README.md).
+# GPUI cannot move a window, so its macOS layer resizes kbx's panel around its centre (crates/third-party/README.md).
 [patch.crates-io]
-block = { path = "crates/third-party/block" }
-gpui-pre-macos = { path = "crates/third-party/gpui-pre-macos" }
+gpui_platform_macos = { path = "crates/third-party/gpui-platform-macos" }

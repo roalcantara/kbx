@@ -1,7 +1,7 @@
-# 0005. Pin GPUI Kit 0.7.1 and what it brings
+# 0005. Pin GPUI Kit and what it brings
 
 - Status: accepted
-- Date: 2026-10-09
+- Date: 2026-10-09; updated 2026-12-29 for GPUI Kit 1.2.0
 
 ## Context
 
@@ -10,16 +10,17 @@ things follow from that tree and need a decision rather than a workaround.
 
 ## Decision
 
-- `gpui-kit` is pinned to `=0.7.1`. An upgrade is its own change, re-running every gate.
+- `gpui-kit` is pinned to `=1.2.0`. An upgrade is its own change, re-running every gate.
 - Its tree-sitter grammars are enabled for the fence languages the corpus uses: bash (also `sh`, `zsh`),
   javascript, typescript, python, ruby, yaml, sql, toml, markdown, kotlin. JSON and plain text are built in. Any
   other fence renders unhighlighted.
-- `cc` is held at `1.2.67` in `Cargo.lock`: `gpui-component` needs `tree-sitter-sequel`, which asks for `cc ~1.2`,
-  while the newest `cc` that satisfies the rest of the tree is 1.6. `cargo update -p cc --precise 1.2.67` restores it.
-- `deny.toml` allows two more permissive licenses in the tree (0BSD, bzip2-1.0.6) and ignores five
-  unmaintained-crate advisories GPUI Kit pulls in (`instant`, `paste`, `rustls-pemfile`, `ttf-parser`,
-  `rustybuzz`), each with its reason. They are reviewed again on every upgrade.
-- The release binary has a size budget, `tools/size/budget`: the first release build (29,184,624 bytes) plus 5 %.
+- `tree-sitter-sequel` is held at `0.3.11` in `Cargo.lock`: 0.3.13's SQL parse table is 13 MB where
+  0.3.11's is 2.4 MB, and the binary has a budget. `cargo update -p tree-sitter-sequel --precise 0.3.11` restores it after a
+  `cargo update`. It also asks for `cc ~1.2`, which holds `cc` at `1.2.67`.
+- `deny.toml` allows two more permissive licenses in the tree (0BSD, BSL-1.0). It ignores no advisory: the
+  unmaintained crates that 0.7.1 pulled in are gone from 1.2.0's tree. Both are reviewed again on every upgrade.
+- The release binary has a size budget, `tools/size/budget`: the first release build on GPUI Kit 1.2.0 (34,240,368 bytes)
+  plus 5 %; it was 0.7.1's 29,184,624 plus 5 % until then.
   The `size-budget` hk step fails above it; raising it is an owner decision.
 
 ## Consequences

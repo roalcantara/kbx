@@ -4,10 +4,11 @@
 //! dispatch the same Action, so their label, shortcut and result cannot drift apart.
 
 use std::ops::Range;
+use std::rc::Rc;
 
 use gpui_kit::base::actions::Confirm;
 
-use gpui_kit::{KeyBinding, actions};
+use gpui_kit::{Action, App, KeyBinding, KeyBindingContextPredicate, actions};
 
 use crate::catalog::Catalog;
 
@@ -109,26 +110,29 @@ actions!(
 /// The panel's key bindings: every keyed action of the catalog, then the keys kbx fixes (Esc, ⌘Q,
 /// the arrows, Return on the detail screen).
 #[must_use]
-pub fn key_bindings(catalog: &Catalog) -> Vec<KeyBinding> {
+pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
     let context = Some(CONTEXT);
     let mut bindings: Vec<KeyBinding> = catalog
         .actions
         .iter()
         .filter_map(|(id, action)| Some((id.as_str(), action.keys.as_deref()?)))
         .filter_map(|(id, keys)| {
-            Some(match id {
-                "actions" => KeyBinding::new(keys, OpenActions, context),
-                "filter" => KeyBinding::new(keys, OpenFilter, context),
-                "resize" => KeyBinding::new(keys, ToggleWindowSize, context),
-                "edit" => KeyBinding::new(keys, OpenSourceFile, context),
-                "refresh" => KeyBinding::new(keys, Rebuild, context),
-                "configure" => KeyBinding::new(keys, OpenPreferences, context),
-                "copy-path" => KeyBinding::new(keys, CopyPath, context),
-                "copy-location" => KeyBinding::new(keys, CopyLocation, Some(REPORT_CONTEXT)),
-                "copy-error" => KeyBinding::new(keys, CopyError, Some(REPORT_CONTEXT)),
-                "reveal" => KeyBinding::new(keys, RevealFile, Some(REPORT_CONTEXT)),
+            let (action, context): (Box<dyn Action>, _) = match id {
+                "actions" => (Box::new(OpenActions), CONTEXT),
+                "filter" => (Box::new(OpenFilter), CONTEXT),
+                "resize" => (Box::new(ToggleWindowSize), CONTEXT),
+                "edit" => (Box::new(OpenSourceFile), CONTEXT),
+                "refresh" => (Box::new(Rebuild), CONTEXT),
+                "configure" => (Box::new(OpenPreferences), CONTEXT),
+                "copy-path" => (Box::new(CopyPath), CONTEXT),
+                "copy-location" => (Box::new(CopyLocation), REPORT_CONTEXT),
+                "copy-error" => (Box::new(CopyError), REPORT_CONTEXT),
+                "reveal" => (Box::new(RevealFile), REPORT_CONTEXT),
                 _ => return None,
-            })
+            };
+            let context = KeyBindingContextPredicate::parse(context).ok().map(Rc::new);
+            // The catalog keeps only keys that parse, so none is lost here.
+            KeyBinding::load(keys, action, context, false, None, cx).ok()
         })
         .collect();
     bindings.extend([
@@ -171,7 +175,7 @@ pub fn key_bindings(catalog: &Catalog) -> Vec<KeyBinding> {
         // The action panel's own keys (D9), so ↵, ⌘↵, Esc and the arrows reach it on the
         // submenus too, where the search field (and its input context) is gone.
         KeyBinding::new("enter", Confirm { secondary: false }, Some(PANEL_CONTEXT)),
-        KeyBinding::new("secondary-enter", Confirm { secondary: true }, Some(PANEL_CONTEXT)),
+        KeyBinding::new("cmd-enter", Confirm { secondary: true }, Some(PANEL_CONTEXT)),
         KeyBinding::new("shift-cmd-enter", ScreenShiftCmdEnter, Some(PANEL_CONTEXT)),
         KeyBinding::new("escape", Back, Some(PANEL_CONTEXT)),
     ]);
@@ -187,22 +191,28 @@ pub fn caret_at_end(cursor: usize, selection: Range<usize>, len: usize) -> bool 
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::AsKeystroke as _;
+    use gpui_kit::{AsKeystroke as _, OperatingSystem, TestAppContext};
 
     use super::*;
 
-    #[test]
-    fn binds_the_catalog_keys_and_the_fixed_ones() {
-        let bindings = key_bindings(&Catalog::default());
+    #[gpui_kit::test]
+    fn binds_the_catalog_keys_and_the_fixed_ones(cx: &mut TestAppContext) {
+        let bindings = cx.read(|cx| key_bindings(&Catalog::default(), cx));
         assert_eq!(bindings.len(), 40);
     }
 
-    #[test]
-    fn follows_an_overridden_key() {
+    #[gpui_kit::test]
+    fn follows_an_overridden_key(cx: &mut TestAppContext) {
         let (catalog, _) = Catalog::load(&toml::from_str("[actions.resize]\nkeys = \"cmd-shift-m\"\n").unwrap());
-        let keys: Vec<String> = key_bindings(&catalog)
+        let keys: Vec<String> = cx
+            .read(|cx| key_bindings(&catalog, cx))
             .iter()
-            .flat_map(|binding| binding.keystrokes().iter().map(|k| k.as_keystroke().unparse()))
+            .flat_map(|binding| {
+                binding
+                    .keystrokes()
+                    .iter()
+                    .map(|k| k.as_keystroke().unparse(OperatingSystem::Mac))
+            })
             .collect();
         assert!(keys.iter().any(|k| k == "cmd-shift-m"), "{keys:?}");
         assert!(!keys.iter().any(|k| k == "cmd-shift-f"), "{keys:?}");
@@ -216,8 +226,8 @@ mod tests {
         assert!(!caret_at_end(7, 2..7, 7));
     }
 
-    #[test]
-    fn binds_the_report_only_actions_in_the_report_alone() {
+    #[gpui_kit::test]
+    fn binds_the_report_only_actions_in_the_report_alone(cx: &mut TestAppContext) {
         let catalog = Catalog::default();
         for (id, action) in [
             ("copy-location", "CopyLocation"),
@@ -225,7 +235,8 @@ mod tests {
             ("reveal", "RevealFile"),
         ] {
             let keys = catalog.actions[id].keys.clone().unwrap();
-            let binding = key_bindings(&catalog)
+            let binding = cx
+                .read(|cx| key_bindings(&catalog, cx))
                 .into_iter()
                 .find(|b| b.action().name().ends_with(action))
                 .unwrap_or_else(|| panic!("{id} is bound"));

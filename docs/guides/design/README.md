@@ -1,7 +1,7 @@
 # Design system brainstorm, 2026-10-12
 
 The approved pages of the Plan 8 design sessions with the owner, kept as the visual record behind the decisions.
-Each decision is written out, with its reasons, in the comments of its task in [TODO.md](../../../../TODO.md) (Plan 8
+Each decision is written out, with its reasons, in the comments of its task in [TODO.md](../../../TODO.md) (Plan 8
 tasks). Open a page in a browser; fonts and icons load from Google Fonts and unpkg.
 
 The owner's Stitch screens are the reference; where a page deviates, it says why. Pages after 01 load `01-list.html`

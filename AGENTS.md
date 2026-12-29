@@ -22,7 +22,7 @@ The layout and the rule for each folder: [README, "Project Structure"](README.md
 - `crates/kbx-app/assets/catalog.toml`: what kbx offers — entry types, actions, keys, words — overridable from
   `~/.config/kbx/config.toml`
 - `tools/design/`: the design kit: tokens validated (`design:validate`), GPUI Kit's theme generated (`design:theme`), the showcase corpus, screenshots (`design:shots`) and the change map (`CHANGE-MAP.md`)
-- `TODO.md`: done and pending work, kept with the `todo` CLI (pinned in `mise.toml`; usage in its REF comments)
+- `TODO.md`: done and pending work, kept with the `xc` CLI (pinned in `mise.toml`; usage in its REF comments)
   Done tasks come first, pending ones after, in the order to do them; a decision or a won't-do is a comment on its
   task, with the date.
 
@@ -59,7 +59,7 @@ mise run gate
 ```
 
 It runs, in order, stopping at the first failure: `cargo nextest run`, `cargo clippy -D warnings`,
-`cargo build --release`, `hk check --all`, `cargo deny check`, `cargo doc -D warnings`.
+`cargo build --release`, `hk check --all`, `hk test`, `cargo deny check`, `cargo doc -D warnings`.
 
 ## Testing expectations
 

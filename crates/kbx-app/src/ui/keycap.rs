@@ -2,7 +2,7 @@
 //! (`esc`) 28 wide.
 
 use gpui_kit::component::h_flex;
-use gpui_kit::{Div, Hsla, Keystroke, ParentElement as _, SharedString, Styled as _, div};
+use gpui_kit::{Div, Hsla, Keystroke, OperatingSystem, ParentElement as _, SharedString, Styled as _, div};
 
 use crate::ui::design::{TextRoleExt as _, design, pt};
 
@@ -37,7 +37,7 @@ impl ChipState {
 /// GPUI's key spelling as one keycap's text: modifiers in macOS order (⌃ ⌥ ⇧ ⌘), then the key.
 #[must_use]
 pub fn caps(keys: &str) -> String {
-    let Ok(keystroke) = Keystroke::parse(keys) else {
+    let Ok(keystroke) = Keystroke::parse_with_os(keys, OperatingSystem::Mac) else {
         return keys.to_owned();
     };
     let m = keystroke.modifiers;

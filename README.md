@@ -14,7 +14,7 @@ screenshots.
 
 ## Technology Stack
 
-- Rust 1.99 (edition 2024), Cargo workspace
+- Rust 1.101 (edition 2024), Cargo workspace
 - GPUI Kit for the UI
 - SQLite with FTS5 through `rusqlite`
 - YAML through saphyr; JSON through serde_json
@@ -35,8 +35,8 @@ for the domain vocabulary and [docs/adr](docs/adr) for the decisions.
 **Quickstart.**
 
 ```bash
-mise run setup        # tools, crates, git hooks
-mise run install      # build kbx.app and copy it to ~/Applications
+mise run setup   # tools, crates, git hooks
+mise run install # build kbx.app and copy it to ~/Applications
 open ~/Applications/kbx.app
 ```
 
@@ -75,8 +75,8 @@ The index lives in `~/Library/Application Support/kbx/kbx.db`; ⌘R rebuilds it 
 **Working on it.**
 
 ```bash
-mise run gate         # every quality gate, stopping at the first failure
-mise run app          # build and start the panel from the terminal (then ⌥K); --trace logs its latencies
+mise run gate # every quality gate, stopping at the first failure
+mise run app  # build and start the panel from the terminal (then ⌥K); --trace logs its latencies
 ```
 
 `mise run package` builds `target/packager/kbx.app` and signs it ad hoc, which is enough for this machine. To give it
@@ -132,6 +132,7 @@ tools/                      developer tooling
 | `mise run ci`                                         | what CI checks: the gate on macOS, `ci:lint` and `ci:test` elsewhere           |
 | `mise run release -- --dry-run --no-ci`               | preview the next release (`GITHUB_TOKEN=$(gh auth token)`)                     |
 | `hk check --all`                                      | every baseline step over the whole repository                                  |
+| `hk test`                                             | the tests of the hk steps themselves (needs the network)                       |
 
 Commits follow Conventional Commits with a sentence-case subject; hk checks the message.
 
@@ -151,8 +152,8 @@ open it the first time with right-click → Open. How and why: [ADR 0007](docs/a
 ## Testing
 
 ```bash
-cargo nextest run --workspace   # Rust tests
-bun test tools/                  # the tested modules of the TS tools
+cargo nextest run --workspace # Rust tests
+bun test tools/               # the tested modules of the TS tools
 ```
 
 Golden tests run the engine over the sample corpus (`crates/kbx-domain/tests/fixtures/sample`) and compare it with
@@ -173,6 +174,5 @@ Every change passes `mise run gate`.
 
 ## License
 
-[MIT](LICENSE). The patched crates in `crates/third-party/` keep their own licenses: `block` is MIT
-([its LICENSE](crates/third-party/block/LICENSE)) and `gpui-pre-macos` is Apache-2.0
-([its LICENSE](crates/third-party/gpui-pre-macos/LICENSE-APACHE)).
+[MIT](LICENSE). The patched crate in `crates/third-party/`, `gpui_platform_macos`, keeps its own: Apache-2.0
+([its LICENSE](crates/third-party/gpui-platform-macos/LICENSE-APACHE)).

@@ -142,8 +142,13 @@ const gortexDaemonUp = () => {
   const status = runCommand('gortex', ['daemon', 'status'], { quiet: true, readOnly: true })
   const command = status.ok ? ['gortex', 'daemon', 'reload'] : ['gortex', 'daemon', 'start', '--detach']
   runCommand(command[0], command.slice(1), { quiet: true })
-  // A start that timed out may not have started anything: the daemon's own status decides.
-  return dryRun || runCommand('gortex', ['daemon', 'status'], { quiet: true, readOnly: true }).ok
+  // A start returns before the daemon answers, and one that timed out may not have started anything: the daemon's
+  // own status decides, within ten seconds.
+  for (let attempt = 0; !dryRun && attempt < 20; attempt++) {
+    if (runCommand('gortex', ['daemon', 'status'], { quiet: true, readOnly: true }).ok) return true
+    Bun.sleepSync(500)
+  }
+  return dryRun
 }
 const formatUpdateStatus = (
   tool: string,
@@ -199,11 +204,13 @@ const runGraphAction = (selected: Target[], mode: Action) => {
     setup: {
       crg: () => required('code-review-graph build', runCommand('code-review-graph', ['build'], { timeoutMs })),
       gortex: () => {
-        required('gortex track', runCommand('gortex', ['track', repo], { timeoutMs }))
         if (!gortexDaemonUp()) {
           say('gortex daemon did not start')
           process.exitCode = 1
+          return
         }
+        // The daemon refuses repos while it loads: without a terminal, track does not wait unless told to.
+        required('gortex track', runCommand('gortex', ['track', repo, '--loading-wait', '60s'], { timeoutMs }))
       },
       graphify: () => graphifyRefresh('setup')
     },

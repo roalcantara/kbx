@@ -9,8 +9,8 @@ use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::{
-    ActivationPolicy, App, AppContext as _, AsyncApp, Bounds, Entity, Subscription, WindowBackgroundAppearance,
-    WindowBounds, WindowKind, WindowOptions,
+    ActivationPolicy, AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, Entity, Subscription, Task,
+    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
 };
 
 use crate::catalog::Catalog;
@@ -58,25 +58,35 @@ pub fn window_options(cx: &App) -> WindowOptions {
 #[error("cannot open the panel window: {0}")]
 pub struct PanelError(String);
 
-/// Opens the panel, registers the hotkey, and keeps both alive for the app's lifetime. A hotkey
+/// Opens the panel, registers the hotkey, and keeps both alive for the app's lifetime; the task
+/// ends once the panel is open, and dropping it before that cancels the opening. A hotkey
 /// that cannot be registered — usually because another app holds ⌥K — joins `notices`, which
 /// the panel shows as notifications: the panel still works when shown from the Dock or Finder.
 ///
 /// # Errors
 ///
 /// The window cannot be opened.
-pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Result<(), PanelError> {
+pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Task<Result<(), PanelError>> {
     let (catalog, catalog_notices) = Catalog::load(config.overrides());
     notices.extend(config.notices().iter().cloned());
     notices.extend(catalog_notices);
-    cx.bind_keys(key_bindings(&catalog));
+    cx.bind_keys(key_bindings(&catalog, cx));
     cx.set_activation_policy(ActivationPolicy::Accessory);
 
-    let (window, view) = gpui_kit::open_window(window_options(cx), cx, |window, cx| {
-        cx.new(|cx| SearchView::new(config, catalog.clone(), window, cx))
+    let opening = gpui_kit::open_window(window_options(cx), cx, {
+        let catalog = catalog.clone();
+        move |window, cx| cx.new(|cx| SearchView::new(config, catalog, window, cx))
+    });
+    cx.spawn(async move |cx: &mut AsyncApp| {
+        let (window, view) = opening.await.map_err(|error| PanelError(error.to_string()))?;
+        cx.update(|cx| run(window, &view, &catalog, notices, cx));
+        Ok(())
     })
-    .map_err(|error| PanelError(error.to_string()))?;
-    let hide_on_blur = hide_on_blur(&view, window, cx);
+}
+
+/// Serves the open panel: the hotkey shows it, losing focus hides it, and `notices` appear in it.
+fn run(window: AnyWindowHandle, view: &Entity<SearchView>, catalog: &Catalog, mut notices: Vec<String>, cx: &mut App) {
+    let hide_on_blur = hide_on_blur(view, window, cx);
 
     // The manager must live on the main thread for the app's lifetime; the task below owns it.
     let manager = match register_hotkey() {
@@ -114,7 +124,6 @@ pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Result<()
         }
     });
     cx.activate(true);
-    Ok(())
 }
 
 fn register_hotkey() -> global_hotkey::Result<GlobalHotKeyManager> {
@@ -124,7 +133,7 @@ fn register_hotkey() -> global_hotkey::Result<GlobalHotKeyManager> {
 }
 
 /// Hides the app whenever the panel window stops being the active one.
-fn hide_on_blur(view: &Entity<SearchView>, window: gpui_kit::AnyWindowHandle, cx: &mut App) -> Option<Subscription> {
+fn hide_on_blur(view: &Entity<SearchView>, window: AnyWindowHandle, cx: &mut App) -> Option<Subscription> {
     window
         .update(cx, |_, window, cx| {
             view.update(cx, |_, cx| {

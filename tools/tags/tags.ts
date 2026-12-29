@@ -414,12 +414,12 @@ export const proposalsToml = (proposals: Proposal[], uses: Uses, loose: string[]
   const quote = (s: string) => JSON.stringify(s)
   const tables = (ps: Proposal[]) =>
     [
-      ...Map.groupBy(ps.flatMap((p) => (p.preferred.length ? p.preferred : ['-']).map((to) => ({ ...p, to }))), (p) =>
-        p.to).entries()
+      ...Map.groupBy(
+        ps.flatMap((p) => (p.preferred.length ? p.preferred : ['-']).map((to) => ({ ...p, to }))),
+        (p) => p.to
+      ).entries()
     ]
-      .sort(([a], [b]) =>
-        a.localeCompare(b)
-      )
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([preferred, group]) =>
         [
           ...group.map((p) => `# ${p.alias} (${uses[p.alias] ?? 0}) → ${p.signal}: ${p.reason}`),

@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use futures::FutureExt as _;
 use gpui_kit::component::{ActiveTheme as _, ThemeMode};
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
@@ -53,8 +54,8 @@ fn sample_config(home: &Path) -> Config {
 
 fn open(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<SearchView>) {
     cx.update(gpui_kit::init);
-    cx.update(|cx| cx.bind_keys(key_bindings(&Catalog::default())));
-    cx.update(|cx| {
+    cx.update(|cx| cx.bind_keys(key_bindings(&Catalog::default(), cx)));
+    let opening = cx.update(|cx| {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(
                 Point::default(),
@@ -65,8 +66,9 @@ fn open(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<Sea
         gpui_kit::open_window(options, cx, |window, cx| {
             cx.new(|cx| SearchView::new(config, Catalog::default(), window, cx))
         })
-        .unwrap()
-    })
+    });
+    cx.run_until_parked();
+    opening.now_or_never().unwrap().unwrap()
 }
 
 fn selected_title(view: &Entity<SearchView>, cx: &mut TestAppContext) -> Option<String> {
@@ -194,7 +196,7 @@ fn lists_entries_by_title_and_narrows_them_as_the_user_types(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn copies_a_command_with_its_primary_action(cx: &mut TestAppContext) {
     let (_home, window, view) = open_with_query(cx, "kubectl");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("kubectl get pods -A"));
     assert_eq!(
@@ -479,8 +481,7 @@ fn runs_one_query_after_typing_settles(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn moves_the_selection_with_the_arrow_keys(cx: &mut TestAppContext) {
-    let home = tempfile::tempdir().unwrap();
-    let (window, view) = open(cx, sample_config(home.path()));
+    let (_home, window, view) = fresh(cx);
     let all = titles(&view, cx);
     assert_eq!(selected_title(&view, cx).as_ref(), all.first());
     press(cx, window, "down");
@@ -636,7 +637,7 @@ fn the_action_bar_opens_details_and_runs_the_primary_action(cx: &mut TestAppCont
 #[gpui_kit::test]
 fn task_t1_opens_a_bookmark_with_a_query_and_one_chord(cx: &mut TestAppContext) {
     let (_home, window, _view) = open_with_query(cx, "conference");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     assert_eq!(
         cx.opened_url().as_deref(),
         Some("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
@@ -646,7 +647,7 @@ fn task_t1_opens_a_bookmark_with_a_query_and_one_chord(cx: &mut TestAppContext) 
 #[gpui_kit::test]
 fn task_t2_copies_a_command_with_a_query_and_one_chord(cx: &mut TestAppContext) {
     let (_home, window, _view) = open_with_query(cx, "docker");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("docker ps -a"));
 }
@@ -1001,8 +1002,7 @@ fn shows_the_filter_s_keys_in_the_footer_while_it_is_open(cx: &mut TestAppContex
 #[gpui_kit::test]
 fn previews_a_theme_restores_it_on_escape_and_keeps_it_on_return(cx: &mut TestAppContext) {
     let home = tempfile::tempdir().unwrap();
-    let config = sample_config(home.path());
-    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    let config = themed_config(home.path());
     let preferences = config.preferences().to_path_buf();
     let (window, _view) = open(cx, config);
     let window_colour = || kbx_app::theme::active_palette().role("window").hex();
@@ -1050,6 +1050,19 @@ fn fresh(cx: &mut TestAppContext) -> (tempfile::TempDir, AnyWindowHandle, Entity
     (home, window, view)
 }
 
+/// `sample_config` with the seeded themes in its themes folder.
+fn themed_config(home: &Path) -> Config {
+    let config = sample_config(home);
+    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    config
+}
+
+/// Opens the filter and counts its rows.
+fn open_filter_rows(cx: &mut TestAppContext, window: AnyWindowHandle, view: &Entity<SearchView>) -> usize {
+    open_filter(cx, window);
+    cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum()
+}
+
 /// ⌘K, then the root search's first match for `label`, run with ↵.
 fn run_from_panel(cx: &mut TestAppContext, window: AnyWindowHandle, label: &'static str) {
     for step in [None, Some(label)] {
@@ -1078,8 +1091,7 @@ fn audit_k1_cmd_down_and_cmd_up_jump_to_the_list_s_ends(cx: &mut TestAppContext)
 #[gpui_kit::test]
 fn audit_k2_keeps_the_filter_s_selected_row_in_view(cx: &mut TestAppContext) {
     let (_home, window, view) = fresh(cx);
-    open_filter(cx, window);
-    let rows: usize = cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum();
+    let rows = open_filter_rows(cx, window, &view);
     for _ in 0..rows {
         press(cx, window, "down");
     }
@@ -1177,8 +1189,7 @@ fn audit_cmd_number_under_the_action_panel_runs_no_row(cx: &mut TestAppContext) 
 #[gpui_kit::test]
 fn audit_closing_theme_with_cmd_k_restores_the_theme(cx: &mut TestAppContext) {
     let home = tempfile::tempdir().unwrap();
-    let config = sample_config(home.path());
-    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    let config = themed_config(home.path());
     let (window, _view) = open(cx, config);
     let window_colour = || kbx_app::theme::active_palette().role("window").hex();
     let native = window_colour();
@@ -1327,8 +1338,7 @@ fn a_refresh_keeps_the_selected_entry(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn cmd_arrows_reach_the_filter_s_ends(cx: &mut TestAppContext) {
     let (_home, window, view) = fresh(cx);
-    open_filter(cx, window);
-    let rows: usize = cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum();
+    let rows = open_filter_rows(cx, window, &view);
     press(cx, window, "cmd-down");
     assert_eq!(cx.read(|cx| view.read(cx).panel_selected()), rows - 1);
     press(cx, window, "cmd-up");
