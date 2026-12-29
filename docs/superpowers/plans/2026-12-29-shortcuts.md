@@ -502,11 +502,11 @@ impl Outline {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `the_front_app_comes_first` (Ghostty in front: Ghostty, zsh, neovim, fn layer, macOS, Raycast, then running apps by name, then the rest); `inside_apps_are_active_only_in_a_host` (Finder in front: zsh is not `ActiveNow`); `an_unknown_front_app_starts_with_what_is_everywhere`; `totals_follow_the_search`; `a_collapsed_app_is_one_selectable_line`; `groups_come_after_ungrouped_rows`; `only_modifiers_put_free_keys_first` (for the filtered app, else the front one); `filters_by_status_and_app`; `not_found_moves_show_in_planned` (and in no other filter); `step_skips_headings_and_groups`; `every_line_past_a_heading_finds_it`.
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-domain outline::`. Expected: does not compile.
-- [ ] **Step 3: Implement.** A group whose app has only that group gets no label.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat(domain): Lay out shortcuts by app`.
+- [x] **Step 1: Write the failing tests:** `the_front_app_comes_first` (Ghostty in front: Ghostty, zsh, neovim, fn layer, macOS, Raycast, then running apps by name, then the rest); `inside_apps_are_active_only_in_a_host` (Finder in front: zsh is not `ActiveNow`); `an_unknown_front_app_starts_with_what_is_everywhere`; `totals_follow_the_search`; `a_collapsed_app_is_one_selectable_line`; `groups_come_after_ungrouped_rows`; `only_modifiers_put_free_keys_first` (for the filtered app, else the front one); `filters_by_status_and_app`; `not_found_moves_show_in_planned` (and in no other filter); `step_skips_headings_and_groups`; `every_line_past_a_heading_finds_it`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-domain outline::`. Expected: does not compile.
+- [x] **Step 3: Implement.** A group whose app has only that group gets no label.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat(domain): Lay out shortcuts by app`.
 
 ### Task 9: Running the sources, and the cache
 

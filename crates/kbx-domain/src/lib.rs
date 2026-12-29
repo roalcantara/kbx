@@ -43,6 +43,7 @@ pub mod free;
 pub mod keys;
 pub mod markdown;
 pub mod merge;
+pub mod outline;
 pub mod plan;
 pub mod query;
 pub mod read;
