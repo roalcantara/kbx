@@ -19,24 +19,50 @@ use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::empty_view::EmptyView;
 use crate::ui::shortcut_row::{ShortcutRow, cap_runs, caps};
 
-/// Height in points of one [`Line`] in the virtual list.
+/// Height in points of one [`Line`] in the virtual list, which is narrower `beside_pane`.
 #[must_use]
-pub(super) fn line_height(line: &Line) -> f32 {
+pub(super) fn line_height(line: &Line, beside_pane: bool) -> f32 {
     let d = design();
     let s = &d.components.shortcuts;
     match line {
         Line::FreeHeading { .. } => AppHeading::height(false),
-        Line::Free(keys) => free_line_height(keys),
+        Line::Free(keys) => free_line_height(keys, beside_pane),
         Line::App(app) => AppHeading::height(app.collapsed),
         Line::Group(_) => s.group,
         Line::Shortcut(_) | Line::NotFound(_) => s.row,
     }
 }
 
-fn free_line_height(keys: &[Keys]) -> f32 {
+/// The free keys wrap: as many rows of caps as they need at the list's width.
+fn free_line_height(keys: &[Keys], beside_pane: bool) -> f32 {
     let d = design();
-    let row = d.components.shortcuts.row;
-    if keys.len() <= 8 { row } else { row * 2. }
+    let Some(first) = keys.first() else {
+        return d.components.shortcuts.row;
+    };
+    let share = if beside_pane {
+        1. - d.components.split.details
+    } else {
+        1.
+    };
+    let room = d.components.window.width * share - 2. * (d.spacing.list.pad + d.spacing.row.pad_x);
+    let gap = d.spacing.footer.gap;
+    // Every one has the same modifiers, so the same number of caps.
+    let caps = first
+        .parts()
+        .iter()
+        .flatten()
+        .fold(0., |width, _| width + d.components.keycap.width + d.spacing.keycap.gap)
+        - d.spacing.keycap.gap;
+    let (mut rows, mut used) = (1., 0.);
+    for _ in keys {
+        if used > 0. && used + caps > room {
+            rows += 1.;
+            used = 0.;
+        }
+        used += caps + gap;
+    }
+    let row_gap = d.spacing.row.tags_gap;
+    rows * (d.components.keycap.height + row_gap) + row_gap
 }
 
 impl ShortcutsView {
@@ -145,7 +171,7 @@ impl ShortcutsView {
                 if keys.is_empty() {
                     h_flex()
                         .w_full()
-                        .h(pt(line_height(&self.outline.lines[ix])))
+                        .h(pt(d.components.shortcuts.row))
                         .items_center()
                         .px(pt(d.spacing.row.pad_x))
                         .text_role(&d.typography.roles.description)
@@ -271,5 +297,33 @@ impl ShortcutsView {
             );
         }
         container.into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn free(keys: &str, count: usize) -> Line {
+        Line::Free(vec![Keys::parse(keys).unwrap(); count])
+    }
+
+    #[test]
+    fn collapsed_apps_are_one_gap_apart() {
+        let gap = design().components.shortcuts.heading_gap_bottom;
+        assert!((AppHeading::height(true) - design().components.shortcuts.heading - gap).abs() < 0.01);
+    }
+
+    #[test]
+    fn free_keys_are_as_tall_as_their_rows() {
+        for (keys, count, beside_pane, want) in [
+            ("cmd+a", 5, false, 36.),
+            ("shift+cmd+a", 45, false, 148.),
+            ("ctrl+opt+shift+cmd+a", 47, false, 232.),
+            ("shift+cmd+a", 45, true, 232.),
+        ] {
+            let height = line_height(&free(keys, count), beside_pane);
+            assert!((height - want).abs() < 0.01, "{keys} × {count}: {height}");
+        }
     }
 }

@@ -143,7 +143,7 @@ impl AppHeading {
     pub fn height(collapsed: bool) -> f32 {
         let s = &design().components.shortcuts;
         if collapsed {
-            s.heading + s.heading_gap_bottom * 2.
+            s.heading + s.heading_gap_bottom
         } else {
             s.heading + s.heading_gap_top + s.heading_gap_bottom
         }
@@ -168,7 +168,7 @@ impl RenderOnce for AppHeading {
         let s = &d.components.shortcuts;
         let collapsed = self.line.collapsed;
         let (pad_top, pad_bottom) = if collapsed {
-            (s.heading_gap_bottom, s.heading_gap_bottom)
+            (s.heading_gap_bottom / 2., s.heading_gap_bottom / 2.)
         } else {
             (s.heading_gap_top, s.heading_gap_bottom)
         };

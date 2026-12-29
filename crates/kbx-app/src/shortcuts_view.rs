@@ -133,6 +133,10 @@ pub struct ShortcutsView {
     outline: Outline,
     item_sizes: Rc<Vec<Size<Pixels>>>,
     item_offsets: Vec<f32>,
+    /// Whether the lines were measured for a list beside an open pane.
+    measured_beside_pane: bool,
+    /// The refresh that runs is the first reading, with nothing kept from before.
+    first_reading: bool,
     rebuild_count: usize,
     selected: Option<usize>,
     pane: Pane,
@@ -211,6 +215,8 @@ impl ShortcutsView {
             outline: Outline::default(),
             item_sizes: Rc::new(Vec::new()),
             item_offsets: Vec::new(),
+            measured_beside_pane: false,
+            first_reading: false,
             rebuild_count: 0,
             selected: None,
             pane: Pane::None,
@@ -280,6 +286,7 @@ impl ShortcutsView {
             return;
         }
         self.in_flight = Source::ALL.len();
+        self.first_reading = self.snapshot.scanned_at.is_none();
         cx.notify();
 
         let places = self.config.places();
@@ -349,7 +356,10 @@ impl ShortcutsView {
                 self.snapshot.scanned_at = Some(SystemTime::now());
                 let _ = self.snapshot.save(&self.config.cache_file());
 
-                let anchor = self.selection_anchor();
+                // While the first reading fills the list, its top stays selected until something else is chosen.
+                let at_top =
+                    self.first_reading && self.pane == Pane::None && self.selected == self.outline.step(None, 0);
+                let anchor = if at_top { None } else { self.selection_anchor() };
                 self.rebuild_with_seen(None);
                 self.rebuild_outline();
                 self.restore_selection(anchor);
@@ -661,20 +671,30 @@ impl ShortcutsView {
             &self.running,
             &missing,
         );
-        let (sizes, offsets) = Self::measure_lines(&self.outline.lines);
-        self.item_sizes = Rc::new(sizes);
-        self.item_offsets = offsets;
+        self.measure();
         self.rebuild_count += 1;
     }
 
-    fn measure_lines(lines: &[Line]) -> (Vec<Size<Pixels>>, Vec<f32>) {
+    fn is_beside_pane(&self) -> bool {
+        self.moving.is_some() || self.is_showing_details()
+    }
+
+    /// Measures every line for the list's width, which an open pane takes a share of.
+    fn measure(&mut self) {
+        self.measured_beside_pane = self.is_beside_pane();
+        let (sizes, offsets) = Self::measure_lines(&self.outline.lines, self.measured_beside_pane);
+        self.item_sizes = Rc::new(sizes);
+        self.item_offsets = offsets;
+    }
+
+    fn measure_lines(lines: &[Line], beside_pane: bool) -> (Vec<Size<Pixels>>, Vec<f32>) {
         let d = design();
         let width = pixels(d.components.window.width);
         let mut sizes = Vec::with_capacity(lines.len());
         let mut offsets = Vec::with_capacity(lines.len());
         let mut y = 0.0_f32;
         for line in lines {
-            let h = list::line_height(line);
+            let h = list::line_height(line, beside_pane);
             offsets.push(y);
             sizes.push(size(width, pixels(h)));
             y += h;
@@ -913,6 +933,9 @@ impl ShortcutsView {
 
 impl Render for ShortcutsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.is_beside_pane() != self.measured_beside_pane {
+            self.measure();
+        }
         let root = v_flex()
             .track_focus(&self.focus)
             .key_context(SHORTCUTS_CONTEXT)

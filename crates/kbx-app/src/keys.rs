@@ -98,9 +98,15 @@ pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
                 "move-shortcut" => Box::new(MoveShortcut),
                 _ => return None,
             };
-            // The catalog keeps only keys that parse, so none is lost here.
-            KeyBinding::load(keys, action, predicate.clone(), false, None, cx).ok()
+            Some((keys, action))
         })
+        .flat_map(|(keys, action)| {
+            // The catalog keeps only keys that parse, so none is lost here.
+            let load =
+                |keys: &str| KeyBinding::load(keys, action.boxed_clone(), predicate.clone(), false, None, cx).ok();
+            [load(keys), as_reported(keys).as_deref().and_then(load)]
+        })
+        .flatten()
         .collect();
     bindings.extend([
         KeyBinding::new("enter", ScreenEnter, context),
@@ -121,6 +127,31 @@ pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
         KeyBinding::new("escape", Back, Some(PANEL_CONTEXT)),
     ]);
     bindings
+}
+
+/// `keys` as macOS reports them when they differ: ⇧ with a key that is not a letter arrives as the character it types,
+/// without the ⇧ (`shift-cmd-.` as `cmd->`).
+fn as_reported(keys: &str) -> Option<String> {
+    let reported = |stroke: &str| {
+        let (mods, key) = match stroke.strip_suffix("--") {
+            Some(mods) => (mods, "-"),
+            None => stroke.rsplit_once('-')?,
+        };
+        let typed = kbx_domain::keys::with_shift(key)?;
+        let held: Vec<&str> = mods.split('-').filter(|held| *held != "shift").collect();
+        let has_shift = held.len() < mods.split('-').count();
+        has_shift.then(|| held.into_iter().fold(String::new(), |all, one| all + one + "-") + &typed.to_string())
+    };
+    let strokes: Vec<&str> = keys.split_whitespace().collect();
+    let changed: Vec<Option<String>> = strokes.iter().map(|stroke| reported(stroke)).collect();
+    changed.iter().any(Option::is_some).then(|| {
+        let all: Vec<String> = changed
+            .into_iter()
+            .zip(strokes)
+            .map(|(new, old)| new.unwrap_or_else(|| old.to_owned()))
+            .collect();
+        all.join(" ")
+    })
 }
 
 /// Captures a text field's vertical/page/end caret actions and routes them to `on_nav`.
@@ -185,7 +216,25 @@ mod tests {
     #[gpui_kit::test]
     fn binds_the_catalog_keys_and_the_fixed_ones(cx: &mut TestAppContext) {
         let bindings = cx.read(|cx| key_bindings(&Catalog::default(), cx));
-        assert_eq!(bindings.len(), 20, "six of the catalog, fourteen fixed");
+        assert_eq!(
+            bindings.len(),
+            21,
+            "six of the catalog, one of them twice, fourteen fixed"
+        );
+    }
+
+    #[test]
+    fn a_shifted_key_is_bound_as_macos_reports_it() {
+        for (keys, want) in [
+            ("shift-cmd-.", Some("cmd->")),
+            ("cmd-shift--", Some("cmd-_")),
+            ("cmd-k shift-1", Some("cmd-k !")),
+            ("shift-cmd-m", None),
+            ("cmd-.", None),
+            ("f5", None),
+        ] {
+            assert_eq!(as_reported(keys).as_deref(), want, "{keys}");
+        }
     }
 
     #[gpui_kit::test]

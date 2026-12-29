@@ -357,8 +357,32 @@ fn assert_every_app_collapsed(view: &Entity<ShortcutsView>, collapsed: bool, cx:
 fn assert_toggle_all_apps(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) {
     send_key(window, "shift-cmd-.", cx);
     assert_every_app_collapsed(view, true, cx);
-    send_key(window, "shift-cmd-.", cx);
+    // What macOS reports for ⇧⌘. on a real keyboard.
+    send_key(window, "cmd->", cx);
     assert_every_app_collapsed(view, false, cx);
+}
+
+#[gpui_kit::test]
+fn the_first_reading_ends_on_the_first_shortcut(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = fixture_script_config(dir.path(), false, Some("2"), None);
+    let (window, view) = launch_with(cx, config);
+    for source in [Source::FnLayer, Source::Keyclash, Source::Ghostty] {
+        let rows = fixture_sources().remove(&source).unwrap();
+        apply_source(window, &view, source, Ok(read_of(rows)), cx);
+    }
+    assert_eq!(app_states(&view, cx)[0].0, "Ghostty");
+    assert_eq!(selected_shortcut(&view, cx).app, "Ghostty");
+
+    // Once chosen, a row keeps the selection.
+    send_key(window, "down", cx);
+    let chosen = selected_shortcut(&view, cx);
+    let mut rows = fixture_sources().remove(&Source::Ghostty).unwrap();
+    let mut fresh = rows[0].clone();
+    fresh.name = "AAA Fresh".to_owned();
+    rows.insert(0, fresh);
+    apply_source(window, &view, Source::Ghostty, Ok(read_of(rows)), cx);
+    assert_eq!(selected_shortcut(&view, cx), chosen);
 }
 
 #[gpui_kit::test]
@@ -1501,6 +1525,12 @@ fn a_move_in_progress_survives_a_refresh(cx: &mut TestAppContext) {
     });
     send_key(window, "enter", cx);
     assert_eq!(planned_count(&view, cx), 1);
+}
+
+#[gpui_kit::test]
+fn a_move_offers_a_row_of_free_keys_for_each_set(cx: &mut TestAppContext) {
+    let (_dir, _window, view, _moved) = launch_moving(cx);
+    assert_eq!(cx.read(|cx| view.read(cx).moving().unwrap().free.len()), 4 * 8);
 }
 
 #[gpui_kit::test]

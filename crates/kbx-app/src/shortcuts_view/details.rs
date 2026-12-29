@@ -63,7 +63,14 @@ pub fn sections(board: &Board, entry: usize, messages: &Messages) -> Vec<Section
         lines: vec![works_line],
     });
 
-    if let Some(detail) = shortcut.detail.as_deref().filter(|d| !d.is_empty()) {
+    // The menu a shortcut is in is a detail of its row; Defined In says it here.
+    let is_menu = |detail: &str| {
+        shortcut
+            .defined_in
+            .as_deref()
+            .is_some_and(|place| place.contains(detail))
+    };
+    if let Some(detail) = shortcut.detail.as_deref().filter(|d| !d.is_empty() && !is_menu(d)) {
         out.push(Section {
             icon: None,
             title: messages.details_what_it_does.clone(),
@@ -366,6 +373,17 @@ mod tests {
             unread_default: false,
             file: None,
         }
+    }
+
+    #[test]
+    fn a_menu_is_not_what_a_shortcut_does() {
+        let catalog = Catalog::default();
+        let mut target = shortcut("Ghostty", "Toggle Full Screen", "fn+f");
+        target.detail = Some("Window".to_string());
+        target.defined_in = Some("Ghostty › Window › Toggle Full Screen".to_string());
+        let board = Board::new(vec![target], catalog.contexts.clone(), &Plan::default(), None);
+        let secs = sections(&board, 0, &catalog.messages);
+        assert!(secs.iter().all(|s| s.title != "What It Does"));
     }
 
     #[test]

@@ -10,9 +10,6 @@ use crate::find::Query;
 use crate::keys::Keys;
 use crate::plan::Move;
 
-/// Maximum number of free key combinations placed on a single [`Line::Free`] row.
-pub const FREE_PER_LINE: usize = 16;
-
 /// Active filter selected in the filter popover.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Filter {
@@ -61,7 +58,7 @@ pub enum Line {
         /// The app the free keys were computed for.
         app: String,
     },
-    /// Up to [`FREE_PER_LINE`] free key combinations on one line.
+    /// The free key combinations, which wrap over as many rows as they need; empty when none is left.
     Free(Vec<Keys>),
     /// Sticky app section heading (selectable when collapsed).
     App(AppLine),
@@ -110,13 +107,7 @@ impl Outline {
             if let Some(app) = target {
                 let free = board.free(app, mods);
                 lines.push(Line::FreeHeading { app: app.to_string() });
-                if free.is_empty() {
-                    lines.push(Line::Free(Vec::new()));
-                } else {
-                    for chunk in free.chunks(FREE_PER_LINE) {
-                        lines.push(Line::Free(chunk.to_vec()));
-                    }
-                }
+                lines.push(Line::Free(free));
             }
         }
 
@@ -412,7 +403,7 @@ mod tests {
         let board = Board::new(fixture_merged(), sample_contexts(), &Plan::default(), Some("Ghostty"));
         let out = outline_for(&board, "cmd+shift", &Filter::All);
         assert!(matches!(&out.lines[0], Line::FreeHeading { app } if app == "Ghostty"));
-        assert!(matches!(&out.lines[1], Line::Free(ks) if !ks.is_empty() && ks.len() <= FREE_PER_LINE));
+        assert!(matches!(&out.lines[1], Line::Free(ks) if !ks.is_empty()));
 
         let filtered = outline_for(&board, "cmd+shift", &Filter::App("Finder".into()));
         assert!(matches!(&filtered.lines[0], Line::FreeHeading { app } if app == "Finder"));

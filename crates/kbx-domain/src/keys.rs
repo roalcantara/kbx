@@ -410,6 +410,14 @@ pub(crate) fn tokenize_plain(text: &str) -> Vec<String> {
     out
 }
 
+/// The character `key` types with ⇧ on a US keyboard, when it is not a letter (`.` → `>`).
+#[must_use]
+pub fn with_shift(key: &str) -> Option<char> {
+    "?!@#$%^&*()_+{}|:\"<>~"
+        .chars()
+        .find(|ch| shifted_symbol(*ch) == Some(key))
+}
+
 /// Maps a US shifted punctuation character to its unshifted base key.
 fn shifted_symbol(ch: char) -> Option<&'static str> {
     Some(match ch {

@@ -27,9 +27,9 @@ const OFFERED: [Mods; 4] = [
     Mods::CTRL.union(Mods::CMD),
     Mods::OPT.union(Mods::SHIFT),
 ];
-/// At most this many modifier sets, and this many free keys in each.
+/// At most this many modifier sets, and this many free keys in each: one row of the pane.
 const SETS: usize = 4;
-const KEYS_PER_SET: usize = 12;
+const KEYS_PER_SET: usize = 8;
 
 /// A move being planned.
 #[derive(Debug)]
