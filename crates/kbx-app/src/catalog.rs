@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use gpui_kit::{Keystroke, OperatingSystem};
+use kbx_domain::contexts::Contexts;
 use serde::Deserialize;
 
 /// The catalog as shipped.
@@ -287,6 +288,8 @@ pub struct Catalog {
     pub panel: Panel,
     /// The words kbx shows.
     pub messages: Messages,
+    /// Layer and app rules for shortcuts.
+    pub contexts: Contexts,
 }
 
 /// Why a catalog is not valid.
@@ -493,6 +496,11 @@ impl Catalog {
         {
             if !self.actions.contains_key(id) {
                 return invalid(format!("panel: {id} is not an action"));
+            }
+        }
+        for (app, icon) in &self.contexts.icons {
+            if !crate::assets::has_icon(icon) {
+                return invalid(format!("contexts.icons.{app}: no icon {icon}"));
             }
         }
         Ok(())
@@ -772,5 +780,20 @@ mod tests {
             assert_eq!(catalog.actions[id].keys.as_deref(), Some(keys), "{id}");
         }
         assert_eq!(catalog.label("reveal"), "Reveal in Finder");
+    }
+
+    #[test]
+    fn an_unknown_context_icon_is_refused() {
+        let result = with(|t| set(t, &["contexts", "icons", "zsh"], "no-such-icon".into()));
+        assert!(matches!(result, Err(CatalogError::Invalid(_))), "{result:?}");
+    }
+
+    #[test]
+    fn contexts_can_be_overridden() {
+        let (catalog, notices) = Catalog::load(&overrides("[contexts]\nhosts = [\"Ghostty\"]\n"));
+        assert!(notices.is_empty(), "{notices:?}");
+        assert_eq!(catalog.contexts.hosts, ["Ghostty"]);
+        assert_eq!(catalog.contexts.everywhere, ["fn layer", "macOS", "Raycast"]);
+        assert_eq!(catalog.contexts.inside, ["zsh", "neovim"]);
     }
 }

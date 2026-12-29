@@ -35,9 +35,11 @@
 
 pub use rusqlite::Connection;
 
+pub mod contexts;
 pub mod entry;
 pub mod keys;
 pub mod markdown;
+pub mod merge;
 pub mod query;
 pub mod read;
 pub mod report;

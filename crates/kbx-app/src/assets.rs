@@ -13,14 +13,19 @@ icon_assets!(
         Bookmark,
         Circle,
         CircleStop,
+        Command,
         Database,
         Funnel,
         Hash,
+        Keyboard,
         Link,
         NotebookText,
         Power,
         SlidersHorizontal,
-        X
+        SquareCode,
+        Terminal,
+        X,
+        Zap
     ]
 );
 

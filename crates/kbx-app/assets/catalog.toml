@@ -276,3 +276,14 @@ config_editor_ignored = "Ignored `editor` in {file}: {error}"
 # What ‹ says it returns to: the list without a query, and a refresh.
 back_search = "Search"
 back_refresh = "Refresh"
+
+[contexts]
+everywhere = ["fn layer", "macOS", "Raycast"]
+inside = ["zsh", "neovim"]
+hosts = ["Ghostty", "VS Code"]
+configured = ["VS Code", "Ghostty", "neovim", "zsh", "fn layer", "macOS"]
+unclear = ["VS Code"]
+same_result = ["cmd+m", "shift+cmd+/", "cmd+`"]
+names = { Code = "VS Code", vscode = "VS Code", ghostty = "Ghostty", macos = "macOS", raycast = "Raycast" }
+change = { Ghostty = "~/.config/ghostty/config", zsh = "your zsh config", neovim = "your neovim config", "fn layer" = "your dots repo, which generates hotkeys.json", Raycast = "Raycast Settings › Extensions" }
+icons = { zsh = "terminal", neovim = "square-code", "fn layer" = "keyboard", macOS = "command", Raycast = "zap" }

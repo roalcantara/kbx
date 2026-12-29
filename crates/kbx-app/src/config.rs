@@ -67,7 +67,7 @@ struct Preferences {
 }
 
 /// The top-level tables of config.toml that override the catalog (`crate::catalog`).
-const CATALOG_TABLES: [&str; 5] = ["types", "actions", "screens", "panel", "messages"];
+const CATALOG_TABLES: [&str; 6] = ["types", "actions", "screens", "panel", "messages", "contexts"];
 
 /// The resolved locations, the catalog overrides and what was ignored.
 #[derive(Debug, Clone, PartialEq)]

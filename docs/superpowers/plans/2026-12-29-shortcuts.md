@@ -327,17 +327,17 @@ icons = { zsh = "terminal", neovim = "square-code", "fn layer" = "keyboard", mac
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `together_follows_the_layers`: Everywhere with anything is true; Finder/Notes false; zsh/neovim false; zsh/Ghostty and zsh/VS Code true; zsh/Finder false; an app with itself true.
   - `a_menu_name_beats_ghosttys_own`; `a_vs_code_label_beats_its_id` (one row, `id` set); `an_unlabelled_id_uses_the_note_or_reads_well` (`workbench.action.togglePanel` → `Toggle Panel`, `id` kept).
   - `notes_only_name_live_apps`: a `vscode` note on used keys adds its group; one on unused keys is not shown.
   - `notes_show_zsh_and_raycast`, `notes_leave_out_apps_not_installed` (no `amethyst` row).
   - `identical_rows_are_one` (the same app, name, group and keys twice); `the_front_app_is_found_by_its_bundle` (`com.microsoft.VSCode` → `VS Code`).
   - catalog: `an_unknown_context_icon_is_refused`; `contexts_can_be_overridden`: `[contexts] hosts = ["Ghostty"]` in the overrides keeps the other shipped lists.
-- [ ] **Step 2: Run** `cargo nextest run contexts merge`. Expected: does not compile.
-- [ ] **Step 3: Implement.** An app with rows from any source but Notes is live. `installed` holds lowercase app names; `zsh`, `neovim` and live apps need no entry in it. Merge keeps source order, so the result does not change between runs.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: Merge the sources into one list of shortcuts`.
+- [x] **Step 2: Run** `cargo nextest run contexts merge`. Expected: does not compile.
+- [x] **Step 3: Implement.** An app with rows from any source but Notes is live. `installed` holds lowercase app names; `zsh`, `neovim` and live apps need no entry in it. Merge keeps source order, so the result does not change between runs.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: Merge the sources into one list of shortcuts`.
 
 ### Task 5: The plan
 
