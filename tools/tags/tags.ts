@@ -1,9 +1,8 @@
 // The tag convention (docs/doctrine/tag-conventions.doctrine.md) as code: the rules, the merge proposals and the
-// rewriting of tag lines in YAML text. The mise tasks in tools/tags/tasks.toml read the index and the knowledge folder
-// and call these.
+// rewriting of tag lines in YAML text. The mise tasks in tools/tags/tasks.toml read the knowledge folder and
+// call these.
 // No npm packages: `bun test` does not install pinned imports (AGENTS.md).
-import { Database } from 'bun:sqlite'
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -256,38 +255,51 @@ export const rewrite = (text: string, aliases: Aliases): string => {
   return out.join('\n')
 }
 
-// ---- Input and output: kbx's config and index, the knowledge folder, Stack Overflow. Used by tools/tags/tasks.toml.
+// ---- Input and output: the knowledge folder, Stack Overflow. Used by tools/tags/tasks.toml.
 
-const home = homedir()
-const expand = (path: string) => path.replace(/^~(?=\/|$)/, home)
-
-/** The knowledge folder: `sources_path` in kbx's config, else `~/.config/kodexb/sources`, symlinks resolved. */
-export const sourcesDir = (): string => {
-  const config = join(home, '.config/kbx/config.toml')
-  const configured = existsSync(config)
-    ? (Bun.TOML.parse(readFileSync(config, 'utf8')) as { sources_path?: string }).sources_path
-    : undefined
-  return realpathSync(expand(configured ?? '~/.config/kodexb/sources'))
-}
+/** The knowledge folder, symlinks resolved. */
+export const sourcesDir = (): string => realpathSync(join(homedir(), '.config/kodexb/sources'))
 
 /** Where the tag maps live: the knowledge folder's `docs/`, apart from the YAML values they govern. */
 export const tagsDir = (): string => join(sourcesDir(), 'docs')
 
-/** Every tag's uses and every pair's co-occurrences, from kbx's index. */
-export const readIndex = (): { uses: Uses; cooccur: Cooccurrences } => {
-  const db = new Database(join(home, 'Library/Application Support/kbx/kbx.db'), { readonly: true })
-  const uses = Object.fromEntries(
-    db.query<{ tag: string; n: number }, []>('select tag, count(*) n from entry_tags group by tag').all()
-      .map((r) => [r.tag, r.n])
-  )
-  const cooccur = Object.fromEntries(
-    db.query<{ a: string; b: string; n: number }, []>(
-      'select a.tag a, b.tag b, count(*) n from entry_tags a join entry_tags b'
-        + ' on a.entry_id = b.entry_id and a.tag < b.tag group by 1, 2'
-    ).all().map((r) => [`${r.a} ${r.b}`, r.n])
-  )
-  db.close()
+const isMap = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Every tag's uses and every pair's co-occurrences over the entries (`<type>: <key>: tags`) of YAML texts. */
+export const count = (texts: string[]): { uses: Uses; cooccur: Cooccurrences } => {
+  const uses: Uses = {}
+  const cooccur: Cooccurrences = {}
+  const entries = texts.map((text) => Bun.YAML.parse(text)).filter(isMap)
+    .flatMap((file) => Object.values(file)).filter(isMap)
+    .flatMap((type) => Object.values(type)).filter(isMap)
+  for (const entry of entries) {
+    const tidy = [entry.tags ?? entry.tag ?? []].flat().map((tag) => String(tag).trim().toLowerCase()).filter(Boolean)
+    const tags = [...new Set(tidy)].sort()
+    for (const [i, a] of tags.entries()) {
+      uses[a] = (uses[a] ?? 0) + 1
+      for (const b of tags.slice(i + 1)) cooccur[`${a} ${b}`] = (cooccur[`${a} ${b}`] ?? 0) + 1
+    }
+  }
   return { uses, cooccur }
+}
+
+/** `count` over the knowledge folder; a file that is not valid YAML is named and left out. */
+export const readTags = (): { uses: Uses; cooccur: Cooccurrences } => {
+  const dir = sourcesDir()
+  const texts = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.ya?ml$/.test(f)).flatMap(
+    (f) => {
+      const text = readFileSync(join(dir, f), 'utf8')
+      try {
+        Bun.YAML.parse(text)
+        return [text]
+      } catch (error) {
+        console.error(`left out ${f}: ${error}`)
+        return []
+      }
+    }
+  )
+  return count(texts)
 }
 
 /**

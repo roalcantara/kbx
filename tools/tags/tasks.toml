@@ -1,5 +1,5 @@
 # The tag tools (docs/doctrine/tag-conventions.doctrine.md), included from the root mise.toml. The logic and its tests
-# are in tags.ts; these are its entry points. They read kbx's index and config, and write only in the knowledge folder.
+# are in tags.ts; these are its entry points. They read the knowledge folder, and write only there.
 
 ["tags:test"]
 description = "Test the tag tools"
@@ -11,9 +11,9 @@ run = '''
 #!/usr/bin/env bun
 import { join } from 'node:path'
 // mise runs an inline script from a temporary file, so the module is imported from the project root.
-const { abbreviations, concepts, proposalsToml, propose, readIndex, readSemantic, stackOverflowSynonyms, tagsDir } = await import(`${process.cwd()}/tools/tags/tags.ts`)
+const { abbreviations, concepts, proposalsToml, propose, readTags, readSemantic, stackOverflowSynonyms, tagsDir } = await import(`${process.cwd()}/tools/tags/tags.ts`)
 
-const { uses, cooccur } = readIndex()
+const { uses, cooccur } = readTags()
 const dir = tagsDir()
 const synonyms = await stackOverflowSynonyms('tmp/tags/so-synonyms.json')
 const sources = {
@@ -72,15 +72,15 @@ console.log(write
 '''
 
 ["tags:check"]
-description = "List the indexed tags that break the convention or are an alias in docs/tags.toml"
+description = "List the tags in use that break the convention or are an alias in docs/tags.toml"
 run = '''
 #!/usr/bin/env bun
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 // mise runs an inline script from a temporary file, so the module is imported from the project root.
-const { readAliases, readIndex, tagsDir, violations } = await import(`${process.cwd()}/tools/tags/tags.ts`)
+const { readAliases, readTags, tagsDir, violations } = await import(`${process.cwd()}/tools/tags/tags.ts`)
 
-const { uses } = readIndex()
+const { uses } = readTags()
 const map = join(tagsDir(), 'tags.toml')
 const aliases = existsSync(map) ? readAliases(map) : {}
 const problems = Object.keys(uses).sort().flatMap((tag) => {
@@ -101,12 +101,10 @@ import * as lucide from 'lucide-static@1.96.0'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 // mise runs an inline script from a temporary file, so the module is imported from the project root.
-const { imageSource, readIndex, tagsDir } = await import(`${process.cwd()}/tools/tags/tags.ts`)
+const { imageSource, readTags, tagsDir } = await import(`${process.cwd()}/tools/tags/tags.ts`)
 
 const home = process.env.HOME
-const config = join(home, '.config/kbx/config.toml')
-const configured = existsSync(config) ? Bun.TOML.parse(readFileSync(config, 'utf8')).tag_images_path : undefined
-const dir = (configured ?? '~/.config/kbx/images').replace(/^~/, home)
+const dir = join(home, '.config/kbx/images')
 mkdirSync(dir, { recursive: true })
 const existing = new Set(readdirSync(dir).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4).toLowerCase()))
 const mapFile = join(tagsDir(), 'tags.images.toml')
@@ -123,7 +121,7 @@ const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/(?<!\d)([
 const icons = new Map(Object.entries(lucide).filter(([k, v]) => /^[A-Z]/.test(k) && typeof v === 'string').map(([k, v]) => [kebab(k), v]))
 const library = { brands: new Set(brands.keys()), icons: new Set(icons.keys()) }
 
-const { uses } = readIndex()
+const { uses } = readTags()
 const tags = Object.keys(uses).sort((a, b) => uses[b] - uses[a] || a.localeCompare(b))
 const write = process.env.usage_write === 'true'
 const added = [], missing = [], errors = []
