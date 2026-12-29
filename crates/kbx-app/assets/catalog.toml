@@ -157,6 +157,18 @@ keys = "cmd-e"
 [actions.copy-change-list]
 label = "Copy Change List"
 
+[actions.copy-keys]
+label = "Copy Keys"
+
+[actions.copy-name]
+label = "Copy Name"
+
+[actions.open-definition]
+label = "Open Where Defined"
+
+[actions.quit]
+label = "Quit"
+
 [actions.remove-move]
 label = "Remove"
 

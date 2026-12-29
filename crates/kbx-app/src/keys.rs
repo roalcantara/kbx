@@ -275,7 +275,7 @@ pub fn capture_nav<V: 'static>(
     }))
 }
 
-/// Attaches the six navigation actions and `Quit` to a root panel element.
+/// Attaches the six navigation actions to a root panel element.
 #[must_use]
 pub fn bind_nav<V: 'static>(
     el: Div,
@@ -293,7 +293,6 @@ pub fn bind_nav<V: 'static>(
     [Nav::Up, Nav::Down, Nav::First, Nav::Last, Nav::PageUp, Nav::PageDown]
         .into_iter()
         .fold(el, bind)
-        .on_action(|_: &Quit, _, cx| cx.quit())
 }
 
 /// Whether → and ← act on the split pane rather than the caret: nothing selected, and the caret

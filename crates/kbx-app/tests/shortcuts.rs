@@ -14,7 +14,7 @@ use std::{fs, thread};
 use futures::FutureExt as _;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
-    AnyWindowHandle, AppContext as _, Bounds, Context, Entity, Point, TestAppContext, Window, WindowBounds,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Point, TestAppContext, Window, WindowBounds,
     WindowOptions, point, px, size,
 };
 use kbx_app::APP_ID;
@@ -238,6 +238,31 @@ fn enter_query(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppCont
     cx.run_until_parked();
 }
 
+/// As [`launch_cached`], still refreshing: every Keyclash run adds a line to the file, after `sleep_secs`.
+fn launch_counting(
+    cx: &mut TestAppContext,
+    sleep_secs: Option<&str>,
+) -> (tempfile::TempDir, PathBuf, AnyWindowHandle, Entity<ShortcutsView>) {
+    let dir = tempfile::tempdir().unwrap();
+    let count_file = dir.path().join("keyclash.count");
+    let config = fixture_script_config(dir.path(), true, sleep_secs, Some(&count_file));
+    let (window, view) = launch_with(cx, config);
+    (dir, count_file, window, view)
+}
+
+/// As [`launch_cached`], with a saved plan that moves a Ghostty shortcut to ⌃⌥G; that shortcut comes last.
+fn launch_planned(cx: &mut TestAppContext) -> (tempfile::TempDir, AnyWindowHandle, Entity<ShortcutsView>, Shortcut) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = cached_config(dir.path(), true);
+    let moved = fixture_sources().remove(&Source::Ghostty).unwrap().remove(0);
+    let mut plan = Plan::default();
+    plan.set(&moved, Keys::parse("ctrl+opt+g").unwrap());
+    plan.save(&config.plan_file()).unwrap();
+    let (window, view) = launch_with(cx, config);
+    wait_refresh_done(&view, cx);
+    (dir, window, view, moved)
+}
+
 /// ⌘P, `text`, ↵.
 fn choose_filter(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppContext) {
     send_key(window, "cmd-p", cx);
@@ -245,16 +270,32 @@ fn choose_filter(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppCo
     send_key(window, "enter", cx);
 }
 
-/// Counts how often kbx hides instead of hiding it.
-fn count_hides(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Arc<AtomicUsize> {
-    let hides = Arc::new(AtomicUsize::new(0));
-    let count = hides.clone();
+/// Counts how often `set` is called back instead of the real thing.
+fn count_calls(
+    window: AnyWindowHandle,
+    view: &Entity<ShortcutsView>,
+    cx: &mut TestAppContext,
+    set: impl FnOnce(&mut ShortcutsView, Box<dyn Fn(&mut App)>),
+) -> Arc<AtomicUsize> {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
     update_view(window, view, cx, |v, _, _| {
-        v.set_on_hide(move |_| {
-            count.fetch_add(1, Ordering::Relaxed);
-        });
+        set(
+            v,
+            Box::new(move |_| {
+                count.fetch_add(1, Ordering::Relaxed);
+            }),
+        );
     });
-    hides
+    calls
+}
+
+fn count_hides(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Arc<AtomicUsize> {
+    count_calls(window, view, cx, ShortcutsView::set_on_hide)
+}
+
+fn count_quits(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Arc<AtomicUsize> {
+    count_calls(window, view, cx, ShortcutsView::set_on_quit)
 }
 
 fn update_view(
@@ -531,15 +572,7 @@ fn says_why_the_list_is_empty(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
-    let dir = tempfile::tempdir().unwrap();
-    let config = cached_config(dir.path(), true);
-    let ghostty_rows = fixture_sources().remove(&Source::Ghostty).unwrap();
-    let mut plan = Plan::default();
-    plan.set(&ghostty_rows[0], Keys::parse("ctrl+opt+g").unwrap());
-    plan.save(&config.plan_file()).unwrap();
-
-    let (window, view) = launch_with(cx, config);
-    wait_refresh_done(&view, cx);
+    let (_dir, window, view, _) = launch_planned(cx);
 
     assert_eq!(
         cx.read(|cx| view.read(cx).footer_keys()),
@@ -757,10 +790,7 @@ fn a_failed_source_keeps_its_rows(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn one_refresh_at_a_time(cx: &mut TestAppContext) {
-    let dir = tempfile::tempdir().unwrap();
-    let count_file = dir.path().join("keyclash.count");
-    let config = fixture_script_config(dir.path(), true, Some("0.2"), Some(&count_file));
-    let (window, view) = launch_with(cx, config);
+    let (_dir, count_file, window, view) = launch_counting(cx, Some("0.2"));
 
     // Startup already started one refresh; calling refresh again while running must be ignored.
     update_view(window, &view, cx, |v, window, cx| {
@@ -775,10 +805,7 @@ fn one_refresh_at_a_time(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_stale_scan_refreshes_when_shown(cx: &mut TestAppContext) {
-    let dir = tempfile::tempdir().unwrap();
-    let count_file = dir.path().join("keyclash.count");
-    let config = fixture_script_config(dir.path(), true, None, Some(&count_file));
-    let (window, view) = launch_with(cx, config);
+    let (_dir, count_file, window, view) = launch_counting(cx, None);
     wait_refresh_done(&view, cx);
     assert_eq!(fs::read_to_string(&count_file).unwrap().lines().count(), 1);
 
@@ -1054,4 +1081,157 @@ fn free_keys_follow_the_filtered_app(cx: &mut TestAppContext) {
         let mods = kbx_domain::find::Query::parse("cmd shift").only_modifiers().unwrap();
         assert_eq!(shown, v.board().free("Finder", mods));
     });
+}
+
+/// ⌘K, `action`, ↵.
+fn run_action(window: AnyWindowHandle, action: &'static str, cx: &mut TestAppContext) {
+    send_key(window, "cmd-k", cx);
+    enter_query(window, action, cx);
+    send_key(window, "enter", cx);
+}
+
+fn selected_shortcut(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Shortcut {
+    let Some(Line::Shortcut(ix)) = selected_line(view, cx) else {
+        panic!("a shortcut is selected");
+    };
+    cx.read(|cx| view.read(cx).board().entries()[ix].shortcut.clone())
+}
+
+fn clipboard(cx: &mut TestAppContext) -> Option<String> {
+    cx.read_from_clipboard().and_then(|item| item.text())
+}
+
+fn last_notice(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Option<String> {
+    cx.read(|cx| view.read(cx).last_notice().map(str::to_owned))
+}
+
+#[gpui_kit::test]
+fn copies_the_keys(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    enter_query(window, "new window", cx);
+    let shortcut = selected_shortcut(&view, cx);
+
+    run_action(window, "Copy Keys", cx);
+    assert_eq!(clipboard(cx), Some(shortcut.keys.pretty()));
+    assert_eq!(last_notice(&view, cx).as_deref(), Some("Copied to clipboard"));
+    assert!(!cx.read(|cx| view.read(cx).is_actions_open()));
+
+    run_action(window, "Copy Name", cx);
+    assert_eq!(clipboard(cx), Some(shortcut.name));
+}
+
+#[gpui_kit::test]
+fn the_actions_act_on_the_list(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+
+    run_action(window, "Details", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
+
+    run_action(window, "Collapse All", cx);
+    assert_every_app_collapsed(&view, true, cx);
+    run_action(window, "Expand All", cx);
+    assert_every_app_collapsed(&view, false, cx);
+
+    send_key(window, "cmd-k", cx);
+    send_key(window, "escape", cx);
+    assert!(!cx.read(|cx| view.read(cx).is_actions_open()), "Esc closes the panel");
+    run_action(window, "Collapse", cx);
+    assert_selected_collapsed_app(&view, "Ghostty", cx);
+}
+
+#[gpui_kit::test]
+fn quit_asks_the_app_to_quit(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let quits = count_quits(window, &view, cx);
+    run_action(window, "Quit", cx);
+    assert_eq!(quits.load(Ordering::Relaxed), 1);
+    send_key(window, "cmd-q", cx);
+    assert_eq!(quits.load(Ordering::Relaxed), 2);
+}
+
+#[gpui_kit::test]
+fn opens_where_a_shortcut_is_defined(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let _ = cached_config(dir.path(), true);
+    let opened = dir.path().join("opened");
+    let editor = dir.path().join("bin/editor");
+    write_script(&editor, &format!("echo \"$1\" > \"{}\"", opened.display()));
+    let prefs = dir.path().join(".config/kbx/config.toml");
+    let text = fs::read_to_string(&prefs).unwrap();
+    fs::write(&prefs, format!("{text}editor = \"{} {{file}}\"\n", editor.display())).unwrap();
+    let config = Config::load(dir.path(), &dir.path().join("data")).unwrap();
+    let (window, view) = launch_with(cx, config);
+    wait_refresh_done(&view, cx);
+
+    choose_filter(window, "fn layer", cx);
+    let file = selected_shortcut(&view, cx).file.unwrap();
+    run_action(window, "Open Where Defined", cx);
+    for _ in 0..200 {
+        if fs::read_to_string(&opened).is_ok_and(|text| !text.is_empty()) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(fs::read_to_string(&opened).unwrap().trim(), file.display().to_string());
+}
+
+#[gpui_kit::test]
+fn copies_the_change_list(cx: &mut TestAppContext) {
+    let (_dir, window, view, _) = launch_planned(cx);
+    let expected = cx.read(|cx| {
+        let v = view.read(cx);
+        let shortcuts: Vec<Shortcut> = v.board().entries().iter().map(|e| e.shortcut.clone()).collect();
+        v.plan().change_list(&shortcuts, v.board().contexts())
+    });
+    run_action(window, "Copy Change List", cx);
+    assert_eq!(clipboard(cx), Some(expected.clone()));
+    assert!(expected.contains("→ ⌃ ⌥ G"), "{expected}");
+}
+
+#[gpui_kit::test]
+fn refresh_reads_the_sources_again(cx: &mut TestAppContext) {
+    let (_dir, count_file, window, view) = launch_counting(cx, Some("0.2"));
+    wait_refresh_done(&view, cx);
+    let runs = || fs::read_to_string(&count_file).unwrap().lines().count();
+    assert_eq!(runs(), 1);
+
+    send_key(window, "cmd-r", cx);
+    send_key(window, "cmd-r", cx);
+    wait_refresh_done(&view, cx);
+    assert_eq!(runs(), 2, "the second ⌘R came during the first");
+
+    run_action(window, "Refresh", cx);
+    wait_refresh_done(&view, cx);
+    assert_eq!(runs(), 3);
+}
+
+#[gpui_kit::test]
+fn a_theme_previews_and_escape_restores_it(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = cached_config(dir.path(), true);
+    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    let preferences = config.preferences().to_path_buf();
+    let (window, view) = launch_with(cx, config);
+    let colour = || kbx_app::theme::active_palette().role("window").hex();
+    let native = colour();
+
+    run_action(window, "Theme", cx);
+    assert_eq!(colour(), native, "it opens on the theme in use");
+    send_key(window, "down", cx);
+    assert_ne!(colour(), native, "moving previews");
+    send_key(window, "escape", cx);
+    assert_eq!(colour(), native, "Esc restores");
+
+    run_action(window, "Theme", cx);
+    send_key(window, "down", cx);
+    update_view(window, &view, cx, |v, window, cx| v.shown(ghostty_seen(), window, cx));
+    assert_eq!(colour(), native, "showing kbx again restores");
+
+    run_action(window, "Theme", cx);
+    send_key(window, "down", cx);
+    let previewed = colour();
+    send_key(window, "enter", cx);
+    assert_eq!(colour(), previewed, "↵ keeps it");
+    assert!(fs::read_to_string(&preferences).unwrap().contains("theme = "));
+    kbx_app::theme::set_active(kbx_app::theme::folder::native());
 }

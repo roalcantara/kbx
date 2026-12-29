@@ -90,20 +90,20 @@ impl SearchView {
             let row = sync.read(cx).selected_row(cx);
             return match self.navigator.overlay() {
                 Overlay::Actions(None) if query_empty => report_page(&self.catalog, screen, row),
-                Overlay::Actions(None) => report_search_page(&self.catalog, screen, row, &self.themes),
+                Overlay::Actions(None) => report_search_page(&self.catalog, screen, row, &self.themes.rows),
                 Overlay::Actions(Some(Submenu::More)) => more_page(&self.catalog, None),
                 Overlay::Actions(Some(Submenu::Refresh)) => refresh_page(&self.catalog),
-                Overlay::Actions(Some(Submenu::Theme)) => theme_page(&self.catalog, &self.themes),
+                Overlay::Actions(Some(Submenu::Theme)) => theme_page(&self.catalog, &self.themes.rows),
                 _ => Page::default(),
             };
         }
         match self.navigator.overlay() {
             Overlay::None => Page::default(),
             Overlay::Actions(None) if query_empty => root_page(&self.catalog, screen, entry),
-            Overlay::Actions(None) => search_page(&self.catalog, screen, entry, &self.themes),
+            Overlay::Actions(None) => search_page(&self.catalog, screen, entry, &self.themes.rows),
             Overlay::Actions(Some(Submenu::More)) => more_page(&self.catalog, entry),
             Overlay::Actions(Some(Submenu::Refresh)) => refresh_page(&self.catalog),
-            Overlay::Actions(Some(Submenu::Theme)) => theme_page(&self.catalog, &self.themes),
+            Overlay::Actions(Some(Submenu::Theme)) => theme_page(&self.catalog, &self.themes.rows),
             Overlay::Actions(Some(Submenu::Links)) => {
                 entry.map_or_else(Page::default, |e| links_page(&self.catalog, e))
             }
@@ -142,10 +142,10 @@ impl SearchView {
         }
         self.navigator.set_overlay(overlay);
         if matches!(overlay, Overlay::Actions(_)) {
-            self.reload_themes();
+            self.themes.reload(&self.config);
         }
         let first = if overlay == Overlay::Actions(Some(Submenu::Theme)) {
-            self.begin_theme_preview()
+            self.themes.begin()
         } else {
             0
         };

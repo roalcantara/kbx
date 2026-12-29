@@ -1,17 +1,16 @@
 //! The action panel's pages for a screen and an entry, from the catalog (D9), and the filter's
 //! page (D15): each row paired with what it does.
 
-use gpui_kit::Hsla;
 use kbx_domain::entry::Entry;
 use kbx_domain::markdown::notes_body;
 use kbx_domain::search::FilterState;
 
 use crate::catalog::{Catalog, Screen, fill};
 use crate::presentation::{tag_hue, trim_url};
+use crate::shortcuts_view::theme::ThemeRow;
 use crate::tag_images::TagImages;
 use crate::ui::action_panel::{PanelPage, PanelRow, PanelSection, RowLead};
 use crate::ui::design::design;
-use crate::ui::keycap::caps;
 
 /// A submenu of the root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,11 +75,7 @@ impl Page {
 
 fn action_row(catalog: &Catalog, id: &str) -> (PanelRow, PanelCommand) {
     (
-        PanelRow {
-            label: catalog.label(id).to_owned(),
-            caps: catalog.actions.get(id).and_then(|a| a.keys.as_deref()).map(caps),
-            ..PanelRow::default()
-        },
+        crate::shortcuts_view::actions::action_row(catalog, id),
         PanelCommand::Action(id.to_owned()),
     )
 }
@@ -250,21 +245,6 @@ pub fn links_page(catalog: &Catalog, entry: &Entry) -> Page {
     page
 }
 
-/// A theme as Theme… lists it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ThemeRow {
-    /// Its id: the file stem config.toml names.
-    pub id: String,
-    /// Its label.
-    pub label: String,
-    /// Its mauve, blue, green and peach.
-    pub swatch: Vec<Hsla>,
-    /// Why the file is not a theme.
-    pub broken: Option<String>,
-    /// The theme in use.
-    pub current: bool,
-}
-
 /// Theme…: one row per theme file, the current one checked, a broken one dimmed with its reason.
 #[must_use]
 pub fn theme_page(catalog: &Catalog, themes: &[ThemeRow]) -> Page {
@@ -272,21 +252,7 @@ pub fn theme_page(catalog: &Catalog, themes: &[ThemeRow]) -> Page {
     page.page.crumb = Some(catalog.panel.theme.trim_end_matches('…').to_owned());
     let rows = themes
         .iter()
-        .map(|t| {
-            (
-                PanelRow {
-                    label: t
-                        .broken
-                        .as_ref()
-                        .map_or_else(|| t.label.clone(), |why| format!("{} — {why}", t.label)),
-                    lead: Some(RowLead::Swatch(t.swatch.clone())),
-                    checked: t.current,
-                    muted: t.broken.is_some(),
-                    ..PanelRow::default()
-                },
-                PanelCommand::Theme(t.id.clone()),
-            )
-        })
+        .map(|t| (t.row(), PanelCommand::Theme(t.id.clone())))
         .collect();
     page.section(None, rows);
     page

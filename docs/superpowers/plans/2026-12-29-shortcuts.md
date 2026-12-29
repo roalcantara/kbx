@@ -726,11 +726,11 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `lists_the_actions_in_the_specs_order`; `open_where_defined_needs_a_file`; `copy_change_list_needs_a_plan`; `copies_the_keys` (the clipboard holds `⌃ ⌥ N` and the notice shows); `refresh_reads_the_sources_again` (⌘R runs the fake Keyclash once more; a second ⌘R during it does not); `a_theme_previews_and_escape_restores_it`.
-- [ ] **Step 2: Run them.** Expected: fail to compile.
-- [ ] **Step 3: Implement.** Move the theme picker's logic from `search_view/theme.rs`. `Move` joins the page in Task 16, with the pane it opens.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: Act on a shortcut from the action panel`.
+- [x] **Step 1: Write the failing tests:** `lists_the_actions_in_the_specs_order`; `open_where_defined_needs_a_file`; `copy_change_list_needs_a_plan`; `copies_the_keys` (the clipboard holds `⌃ ⌥ N` and the notice shows); `refresh_reads_the_sources_again` (⌘R runs the fake Keyclash once more; a second ⌘R during it does not); `a_theme_previews_and_escape_restores_it`.
+- [x] **Step 2: Run them.** Expected: fail to compile.
+- [x] **Step 3: Implement.** Move the theme picker's logic from `search_view/theme.rs`. `Move` joins the page in Task 16, with the pane it opens.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: Act on a shortcut from the action panel`.
 
 ### Task 16: Planning a move
 

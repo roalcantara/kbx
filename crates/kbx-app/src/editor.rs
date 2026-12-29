@@ -5,6 +5,9 @@
 //! them (`:{line}`, `+{line}`).
 use std::path::Path;
 
+use crate::catalog::Messages;
+use crate::config::Config;
+
 /// Why a template cannot be used.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EditorError {
@@ -129,6 +132,27 @@ pub fn open(
                 error: error.to_string(),
             }
         }
+    }
+}
+
+/// Opens `file` in the configured editor at `at` (line, column); what to say when that did not work.
+pub fn open_notice(
+    config: &Config,
+    messages: &Messages,
+    file: &Path,
+    at: (Option<usize>, Option<usize>),
+    cx: &gpui_kit::App,
+) -> Option<String> {
+    match open(config.editor(), file, at.0, at.1, config.home(), cx) {
+        Opened::Editor | Opened::DefaultApp => None,
+        Opened::Missing => Some(crate::catalog::fill(
+            &messages.open_missing,
+            &[("file", &file.display().to_string())],
+        )),
+        Opened::Fallback { program, error } => Some(crate::catalog::fill(
+            &messages.editor_failed,
+            &[("program", &program), ("error", &error)],
+        )),
     }
 }
 

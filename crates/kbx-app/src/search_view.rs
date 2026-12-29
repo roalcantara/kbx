@@ -74,12 +74,8 @@ pub struct SearchView {
     panel_scroll: ScrollHandle,
     /// The last notice the view showed (D17).
     last_notice: Option<String>,
-    /// The theme files, as Theme… lists them (read when the action panel opens).
-    themes: Vec<crate::actions::ThemeRow>,
-    /// The theme in use: config.toml's, else the default.
-    theme_id: String,
-    /// The palette in use when Theme… opened, restored unless a theme is kept.
-    theme_preview: Option<crate::theme::scheme::Palette>,
+    /// Theme…'s list and the theme in use.
+    themes: crate::shortcuts_view::theme::ThemePicker,
     /// Held only to keep the list, query and panel subscriptions alive.
     _subscriptions: Vec<Subscription>,
 }
@@ -91,13 +87,6 @@ impl std::fmt::Debug for SearchView {
             .field("show_details", &self.show_details)
             .finish_non_exhaustive()
     }
-}
-
-/// The theme in use at start: config.toml's, else DESIGN.md's default.
-fn theme_id_of(config: &Config) -> String {
-    config
-        .theme()
-        .map_or_else(|| crate::ui::design::design().theme.clone(), str::to_owned)
 }
 
 impl SearchView {
@@ -131,7 +120,7 @@ impl SearchView {
         });
         let list_sub = cx.subscribe_in(&list, window, Self::on_list_event);
         let input_sub = cx.subscribe_in(&query_input, window, Self::on_query_input_event);
-        let theme_id = theme_id_of(&config);
+        let themes = crate::shortcuts_view::theme::ThemePicker::new(&config);
         Self {
             config,
             catalog,
@@ -151,9 +140,7 @@ impl SearchView {
             detail_scroll: ScrollHandle::new(),
             panel_scroll: ScrollHandle::new(),
             last_notice: None,
-            themes: Vec::new(),
-            theme_id,
-            theme_preview: None,
+            themes,
             _subscriptions: vec![list_sub, input_sub, panel_sub],
         }
     }
@@ -826,15 +813,7 @@ impl SearchView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let m = &self.catalog.messages;
-        let file_text = file.display().to_string();
-        let notice = match crate::editor::open(self.config.editor(), file, line, column, self.config.home(), cx) {
-            crate::editor::Opened::Editor | crate::editor::Opened::DefaultApp => None,
-            crate::editor::Opened::Missing => Some(fill(&m.open_missing, &[("file", &file_text)])),
-            crate::editor::Opened::Fallback { program, error } => {
-                Some(fill(&m.editor_failed, &[("program", &program), ("error", &error)]))
-            }
-        };
+        let notice = crate::editor::open_notice(&self.config, &self.catalog.messages, file, (line, column), cx);
         if let Some(notice) = notice {
             self.notify(notice, window, cx);
         }
@@ -1179,7 +1158,7 @@ impl Render for SearchView {
             .on_action(cx.listener(Self::copy_error))
             .on_action(cx.listener(Self::reveal_file));
         panel_frame(
-            bind_nav(root, cx, Self::nav),
+            bind_nav(root, cx, Self::nav).on_action(|_: &crate::keys::Quit, _, cx| cx.quit()),
             self.render_header(cx),
             self.render_content(selected.as_ref(), window, cx),
             self.render_footer(selected.as_ref(), window, cx),

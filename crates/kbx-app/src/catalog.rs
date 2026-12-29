@@ -12,7 +12,7 @@ use serde::Deserialize;
 const CATALOG: &str = include_str!("../assets/catalog.toml");
 
 /// The actions kbx knows how to run; a catalog names exactly these.
-pub const ACTION_IDS: [&str; 36] = [
+pub const ACTION_IDS: [&str; 40] = [
     "details",
     "open",
     "copy",
@@ -46,6 +46,10 @@ pub const ACTION_IDS: [&str; 36] = [
     "expand-all",
     "move-shortcut",
     "copy-change-list",
+    "copy-keys",
+    "copy-name",
+    "open-definition",
+    "quit",
     "remove-move",
     "add-to-plan",
     "cancel",
