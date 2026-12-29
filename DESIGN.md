@@ -68,7 +68,8 @@ components:
   favicon: { size: 16 }
   panel: { width: 220, filter_width: 230, row: 28, search: 36, crumb: 26, max_height: 300, chevron: 14, search_icon: 16, crumb_icon: 12, check: 14, swatch: 8 }
   footer: { height: 40, dot: 6, dot_glow: 6, dot_glow_alpha: 0.7 }
-  split: { list: 0.34 }
+  split: { list: 0.34, details: 0.36 }
+  shortcuts: { row: 36, heading: 32, heading_gap_top: 8, heading_gap_bottom: 4, group: 24, app_icon: 20, status_icon: 12, chevron: 14 }
   empty: { icon: 56, text_max_width: 420, bar_width: 260, bar_height: 4 }
   detail: { scroll_step: 60 }
   hero: { thumb_split: 150, thumb_detail: 250, link_icon: 14 }

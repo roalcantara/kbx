@@ -1,0 +1,59 @@
+_shortcuts:
+  zsh:
+    desc: Sample shell bindings
+    platform: any
+    bindings:
+      - '⌃r': reverse-search-history
+        action: Reverse search history
+        group: Search
+      - '⌃l': clear-screen
+        action: Clear Screen
+        group: View
+      - '⌃u': kill-whole-line
+        action: Delete line
+        group: Editing
+      - id: edit-command-line
+        chord:
+          macos: '⌃x ⌃e'
+          linux: 'ctrl+x ctrl+e'
+        action: Edit command line
+        group: Editing
+      - '⌥b': backward-word
+        group: Navigation
+      - 'double tap': broken-binding
+        action: Broken entry
+        group: Other
+  raycast:
+    desc: Sample launcher bindings
+    platform: macos
+    bindings:
+      - '✦ c': clipboard-history
+        action: Clipboard History
+        group: Tools
+  vscode:
+    desc: Sample editor notes
+    platform: macos
+    bindings:
+      - '⌘p': quick-open
+        action: Go to File
+        group: Navigation
+      - '⌥⇧z': unused-note-action
+        action: Unused Note Shortcut
+        group: Extra
+  macos:
+    desc: Sample macOS window bindings
+    platform: macos
+    bindings:
+      ⏺⌃f:
+        title: Fill
+        desc: Expand the active window to fill the desktop.
+      ⏺⌃c:
+        title: Center
+        desc: Center the active window on the desktop.
+  amethyst:
+    desc: Sample tiling manager not installed
+    platform: macos
+    bindings:
+      - '✦←': focus-west
+        action: Focus window west
+        group: Navigation

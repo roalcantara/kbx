@@ -1,0 +1,7 @@
+[
+  { "mode": "n", "lhs": "<C-R>", "desc": "Redo" },
+  { "mode": "n", "lhs": "d", "desc": "Delete motion" },
+  { "mode": "n", "lhs": "D", "desc": "Delete to end of line" },
+  { "mode": "n", "lhs": " sd", "desc": "Search diagnostics" },
+  { "mode": "n", "lhs": "gd", "desc": "Go to definition" }
+]

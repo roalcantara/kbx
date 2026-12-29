@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kbx · 22 Shortcuts · approved</title>
+<style>
+:root {
+  --w: #24273A; --m: #1E2030; --sel: #363A4F; --hov: #2F334A; --b: #2E3248;
+  --t: #CAD3F5; --mu: #A5ADCB; --f: #6E738D; --mv: #C6A0F6;
+  --grn: #A6DA95; --red: #ED8796; --pch: #F5A97F; --ylw: #EED49F;
+  --ui: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #0e0f17; color: var(--t);
+  font: 400 13px var(--ui); height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  -webkit-font-smoothing: antialiased;
+}
+#bar {
+  align-self: stretch; display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; padding: 10px 20px; color: var(--mu);
+}
+#bar button {
+  background: var(--b); color: var(--t); border: 1px solid transparent;
+  border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer;
+}
+#bar button.on { border-color: var(--mv); }
+#bar .s { flex: 1; }
+#bar b { font-weight: 500; margin-left: 8px; }
+#mid { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; }
+#win {
+  position: relative; width: 860px; height: 520px; background: var(--w);
+  border-radius: 14px; box-shadow: 0 0 0 1px #cad3f514, 0 24px 60px #000a;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+#body { flex: 1; min-height: 0; display: flex; }
+#pane {
+  display: none; width: 36%; flex: none; border-left: 1px solid #6e738d1a;
+  padding: 16px 20px; overflow: auto;
+}
+#pane.on { display: block; }
+#pane h2 { font: 600 15px/24px var(--ui); margin: 0 0 8px; }
+#pane .ks { margin-bottom: 16px; }
+#pane h5 {
+  font: 600 10px var(--ui); color: var(--f); text-transform: uppercase;
+  letter-spacing: .05em; margin: 16px 0 6px; display: flex; gap: 6px; align-items: center;
+}
+#pane h5 .ic { color: inherit; }
+#pane p { margin: 0 0 6px; line-height: 20px; color: var(--mu); }
+#pane p b { color: var(--t); font-weight: 500; }
+#pane pre {
+  white-space: pre-wrap; font: 400 12px/20px var(--mono);
+  background: var(--m); border: 1px solid var(--sel); border-radius: 10px;
+  padding: 12px; color: var(--mu);
+}
+header {
+  height: 56px; flex: none; display: flex; align-items: center; gap: 12px;
+  padding: 0 12px 0 20px; border-bottom: 1px solid #6e738d1a;
+}
+header input {
+  flex: 1; background: none; border: 0; outline: 0; color: var(--t);
+  caret-color: var(--mv); font: 400 15px var(--ui);
+}
+input::placeholder { color: var(--mu); }
+.pill {
+  height: 28px; background: var(--b); border-radius: 6px; padding: 0 8px;
+  display: flex; gap: 8px; align-items: center; color: var(--mu);
+  font: 500 12px var(--ui); cursor: pointer; min-width: 160px;
+}
+.pill span { flex: 1; }
+.ks { display: flex; gap: 2px; flex: none; }
+kbd {
+  font: 400 10px/16px var(--ui); min-width: 20px; height: 20px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--m); color: var(--mu); border-radius: 4px;
+}
+kbd.hit { color: var(--w); background: var(--mv); }
+#list { flex: 1; overflow: auto; padding: 0 8px 8px; }
+#list::-webkit-scrollbar { width: 0; }
+.sec {
+  position: sticky; top: 0; z-index: 1; background: var(--b); height: 32px;
+  padding: 0 12px; margin: 8px 0 4px; border-radius: 6px; cursor: pointer;
+  font: 600 13px var(--ui); color: var(--t); display: flex; gap: 8px; align-items: center;
+}
+.sec em { font-style: normal; white-space: nowrap; }
+.sec span.role { font: 400 12px var(--ui); color: var(--mu); }
+.sec i { font: 400 11px var(--mono); margin-left: auto; color: var(--f); }
+.sec .gl {
+  width: 20px; height: 20px; border-radius: 4px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: #c6a0f626; color: var(--mv); font: 600 11px var(--ui);
+}
+.sec .gl.app { background: #8aadf426; color: #8AADF4; }
+.sec .gl.fg { background: #a6da9526; color: var(--grn); }
+.sec .tot { display: flex; gap: 12px; margin-left: auto; }
+.sec .tot + i { margin-left: 4px; min-width: 24px; text-align: right; }
+.cv { display: flex; color: var(--f); margin-right: -2px; }
+.sec.shut { position: relative; margin: 4px 0; }
+.sec.shut.on { background: #454a66; }
+.subh {
+  height: 24px; display: flex; align-items: center;
+  font: 600 10px var(--ui); letter-spacing: .05em; text-transform: uppercase;
+  color: var(--f); padding: 4px 12px 0;
+}
+.r {
+  position: relative; height: 36px; display: flex; align-items: center;
+  gap: 12px; padding: 0 12px; border-radius: 6px; cursor: pointer;
+}
+.r:hover { background: var(--hov); }
+.r.on { background: #3d425a; }
+.x { flex: 1; min-width: 0; }
+.x .a { font-weight: 500; display: flex; align-items: baseline; white-space: nowrap; }
+.x .a span { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.x .a small {
+  flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font: 400 12px var(--ui); color: var(--f); margin-left: 8px;
+}
+footer {
+  height: 40px; flex: none; display: flex; align-items: center; gap: 16px;
+  padding: 0 20px; border-top: 1px solid #6e738d1a; color: var(--mu); font-size: 11px;
+}
+footer .sp { flex: 1; }
+footer > span { display: flex; gap: 8px; align-items: center; }
+.dot { width: 6px; height: 6px; border-radius: 9px; background: var(--grn); box-shadow: 0 0 6px #a6da95b0; }
+#pop {
+  position: absolute; right: 12px; top: 48px; width: 230px; max-height: 360px;
+  background: var(--m); border: 1px solid var(--sel); border-radius: 14px;
+  padding: 4px; display: none; flex-direction: column; z-index: 5;
+}
+#pop.on { display: flex; }
+#pl { overflow: auto; }
+#pl::-webkit-scrollbar { width: 0; }
+#pl h4 {
+  margin: 0; padding: 8px 8px 4px; font: 600 10px var(--ui);
+  color: var(--f); text-transform: uppercase;
+}
+#pl div {
+  height: 28px; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px; border-radius: 6px; cursor: pointer;
+}
+#pl div.on, #pl div:hover { background: var(--hov); }
+#pl div span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pl div .ic { flex: none; }
+#pl div i { font: 400 11px var(--mono); color: var(--f); }
+#pl .gl { width: 16px; height: 16px; flex: none; border-radius: 3px; font-size: 10px; }
+#pq {
+  height: 36px; flex: none; background: none; border: 0;
+  border-top: 1px solid #6e738d1a; outline: 0; color: var(--t);
+  font: 400 13px var(--ui); padding: 0 12px;
+}
+.ic { display: inline-flex; align-items: center; gap: 3px; font: 400 11px var(--mono); flex: none; }
+#tip {
+  position: fixed; z-index: 9; max-width: 320px; background: #181926; color: var(--t);
+  border: 1px solid var(--sel); border-radius: 6px; padding: 6px 8px;
+  font: 400 12px/16px var(--ui); opacity: 0; pointer-events: none;
+}
+#tip.on { opacity: 1; }
+.old kbd { text-decoration: line-through; opacity: .55; }
+.arr { color: var(--f); margin: 0 -6px; }
+.mvk { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+#pane .mvk .ks { margin: 0; }
+.ph { color: var(--f); }
+.fr { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+#pane .fr .ks { margin: 0 6px 0 0; }
+.pk { cursor: pointer; color: var(--t); }
+.pk:hover { background: var(--mv); color: var(--w); }
+.fk { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 8px 12px 12px; color: var(--mu); }
+.em { padding: 120px 24px; text-align: center; color: var(--mu); }
+.em strong { display: block; color: var(--t); font: 500 15px var(--ui); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>States</b>
+  <button data-state="list">1 List</button>
+  <button data-state="search">2 Search</button>
+  <button data-state="free">3 Free Keys</button>
+  <button data-state="details">4 Details</button>
+  <button data-state="move">5 Move</button>
+  <button data-state="plan">6 Plan</button>
+  <button data-state="filter">7 Filter</button>
+  <button data-state="collapsed">8 Collapsed</button>
+  <b>In front</b>
+  <button data-front="Ghostty">Ghostty</button>
+  <button data-front="VS Code">VS Code</button>
+  <span class="s"></span>
+  <span id="state-note">Sample shortcuts · 860 × 520</span>
+</div>
+<div id="mid">
+  <div id="win">
+    <header>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E738D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" placeholder="Search Shortcuts or Keys…">
+      <div class="pill" id="pill">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A5ADCB" stroke-width="2" stroke-linecap="round"><path d="M3 6h10M17 6h4M15 4v4M3 12h4M11 12h10M9 10v4M3 18h9M16 18h5M14 16v4"/></svg>
+        <span id="fl">All Apps</span>
+        <div class="ks"><kbd>⌘</kbd><kbd>P</kbd></div>
+      </div>
+    </header>
+    <div id="body">
+      <div id="list"></div>
+      <div id="pane"></div>
+    </div>
+    <div id="pop">
+      <div id="pl"></div>
+      <input id="pq" placeholder="Search">
+    </div>
+    <footer>
+      <span><i class="dot"></i>Ready</span>
+      <span id="n" style="color:var(--f)"></span>
+      <span class="sp"></span>
+    </footer>
+  </div>
+</div>
+<script>
+const D = [
+  {
+    app: "Ghostty", items: [
+      { a: "New Window", k: ["cmd", "n"], d: "File", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › File › New Window" } },
+      { a: "Increase Font Size", k: ["cmd", "="], d: "View", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › View › Increase Font Size" } },
+      { a: "Minimize", k: ["cmd", "m"], d: "Window", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Window › Minimize" } },
+      { a: "Toggle Full Screen", k: ["fn", "f"], d: "Window", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Window › Toggle Full Screen", h: "~/.config/ghostty/config" } },
+      { a: "Clear Screen", k: ["ctrl", "l"], d: "View", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › View › Clear Screen" } },
+      { a: "Reset Buffer", k: ["ctrl", "u"], d: "View", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › View › Reset Buffer" } },
+      { a: "Clear Scrollback", k: ["ctrl", "x"], d: "Edit", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Edit › Clear Scrollback" } },
+      { a: "Quit Ghostty", k: ["ctrl", "opt", "q"], d: "", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Quit Ghostty" } },
+      { a: "Quit and Keep Windows", k: ["ctrl", "opt", "q"], d: "", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Quit and Keep Windows" } },
+      { a: "Paste Unformatted", k: ["ctrl", "opt", "v"], d: "Edit", m: { w: "in-app", f: "Menu (live)", p: "Ghostty › Edit › Paste Unformatted" } },
+      { a: "Reload config", k: ["shift", "cmd", ","], d: "", m: { w: "in-app", f: "Ghostty", p: "ghostty +list-keybinds", h: "~/.config/ghostty/config" } },
+      { a: "Goto split: left", k: ["ctrl", "opt", "left"], d: "", m: { w: "in-app", f: "Ghostty", p: "ghostty +list-keybinds", h: "~/.config/ghostty/config" } },
+      { a: "New split: right", k: ["cmd", "d"], d: "", m: { w: "in-app", f: "Ghostty", p: "ghostty +list-keybinds", h: "~/.config/ghostty/config" } }
+    ]
+  },
+  {
+    app: "zsh", sub: "Search", items: [
+      { a: "Reverse search history", k: ["ctrl", "r"], d: "", m: { w: "in-app", f: "Notes", p: "shortcuts.yaml", h: "your zsh config" } }
+    ]
+  },
+  {
+    app: "zsh", sub: "View", items: [
+      { a: "Clear Screen", k: ["ctrl", "l"], d: "", m: { w: "in-app", f: "Notes", p: "shortcuts.yaml", h: "your zsh config" } }
+    ]
+  },
+  {
+    app: "zsh", sub: "Editing", items: [
+      { a: "Delete line", k: ["ctrl", "u"], d: "", m: { w: "in-app", f: "Notes", p: "shortcuts.yaml", h: "your zsh config" } },
+      { a: "Edit command line", k: ["ctrl", "x", "ctrl", "e"], d: "", m: { w: "in-app", f: "Notes", p: "shortcuts.yaml", h: "your zsh config" } }
+    ]
+  },
+  {
+    app: "zsh", sub: "Navigation", items: [
+      { a: "backward-word", k: ["opt", "b"], d: "", m: { w: "in-app", f: "Notes", p: "shortcuts.yaml", h: "your zsh config" } }
+    ]
+  },
+  {
+    app: "neovim", items: [
+      { a: "Redo", k: ["ctrl", "r"], d: "", m: { w: "in-app", f: "Neovim", p: "neovim, read live", h: "your neovim config" } },
+      { a: "Delete motion", k: ["d"], d: "", m: { w: "in-app", f: "Neovim", p: "neovim, read live", h: "your neovim config" } },
+      { a: "Delete to end of line", k: ["shift", "d"], d: "", m: { w: "in-app", f: "Neovim", p: "neovim, read live", h: "your neovim config" } },
+      { a: "Search diagnostics", k: ["space", "s", "d"], d: "", m: { w: "in-app", f: "Neovim", p: "neovim, read live", h: "your neovim config" } },
+      { a: "Go to definition", k: ["g", "d"], d: "", m: { w: "in-app", f: "Neovim", p: "neovim, read live", h: "your neovim config" } }
+    ]
+  },
+  {
+    app: "fn layer", sub: "Spaces", items: [
+      { a: "Go to space 1–10", k: ["fn", "1-0"], d: "Switches to workspace 1–10.", m: { w: "system-wide", f: "fn layer", p: "~/.config/dots/hotkeys.json", h: "your dots repo, which generates hotkeys.json" } }
+    ]
+  },
+  {
+    app: "fn layer", sub: "Windows", items: [
+      { a: "Close Window", k: ["fn", "shift", "w"], d: "Closes the focused window.", m: { w: "system-wide", f: "fn layer", p: "~/.config/dots/hotkeys.json", h: "your dots repo, which generates hotkeys.json" } },
+      { a: "Fullscreen inside space", k: ["fn", "f"], d: "Fills the current space with the focused window.", m: { w: "system-wide", f: "fn layer", p: "~/.config/dots/hotkeys.json", h: "your dots repo, which generates hotkeys.json" } }
+    ]
+  },
+  {
+    app: "macOS", items: [
+      { a: "Move focus to the menu bar", k: ["ctrl", "f2"], d: "", m: { w: "system-wide", f: "macOS settings", g: true, p: "Keyboard Shortcuts › Keyboard Input · id 7", h: "System Settings › Keyboard › Keyboard Shortcuts…" } },
+      { a: "Minimize", k: ["cmd", "m"], d: "", m: { w: "system-wide", f: "macOS settings", g: true, p: "Keyboard Shortcuts › Windows · id 233", h: "System Settings › Keyboard › Keyboard Shortcuts…" } },
+      { a: "Show Help menu", k: ["shift", "cmd", "/"], d: "", m: { w: "system-wide", f: "macOS settings", g: true, p: "Keyboard Shortcuts › Application Shortcuts · id 98", h: "System Settings › Keyboard › Keyboard Shortcuts…" } },
+      { a: "Move focus to next window", k: ["cmd", "`"], d: "", m: { w: "system-wide", f: "macOS settings", g: true, p: "Keyboard Shortcuts › Keyboard Input · id 27", h: "System Settings › Keyboard › Keyboard Shortcuts…" } },
+      { a: "Show Spotlight search", k: ["opt", "space"], d: "", m: { w: "system-wide", f: "macOS settings", p: "Keyboard Shortcuts › Spotlight · id 64", h: "System Settings › Keyboard › Keyboard Shortcuts…" } },
+      { a: "Fill", k: ["ctrl", "fn", "f"], d: "Expand the active window to fill the desktop.", m: { w: "system-wide", f: "macOS settings", g: true, p: "Keyboard Shortcuts › Windows · id 237", h: "System Settings › Keyboard › Keyboard Shortcuts…" } }
+    ]
+  },
+  {
+    app: "Raycast", sub: "Tools", items: [
+      { a: "Clipboard History", k: ["ctrl", "opt", "cmd", "c"], d: "", m: { w: "system-wide", f: "Notes", p: "shortcuts.yaml", h: "Raycast Settings › Extensions" } }
+    ]
+  },
+  {
+    app: "VS Code", items: [
+      { a: "Command Palette", k: ["shift", "cmd", "p"], d: "View", id: "workbench.action.showCommands", m: { w: "in-app", f: "Menu (remembered)", p: "Code › View › Command Palette", h: "~/Library/Application Support/Code/User/keybindings.json" } },
+      { a: "Toggle Panel", k: ["cmd", "j"], d: "", id: "workbench.action.togglePanel", m: { w: "in-app", f: "Config file", p: "~/Library/Application Support/Code/User/keybindings.json", h: "~/Library/Application Support/Code/User/keybindings.json" } },
+      { a: "Go to File", k: ["cmd", "p"], d: "", sub: "Navigation", id: "workbench.action.quickOpen", m: { w: "in-app", f: "Config file", p: "~/Library/Application Support/Code/User/keybindings.json", h: "~/Library/Application Support/Code/User/keybindings.json" } },
+      { a: "Cycle Window", k: ["cmd", "`"], d: "Window", m: { w: "in-app", f: "Menu (remembered)", p: "Code › Window › Cycle Window" } },
+      { a: "Reverse Find", k: ["ctrl", "r"], d: "", m: { w: "in-app", f: "Config file", p: "~/Library/Application Support/Code/User/keybindings.json", h: "~/Library/Application Support/Code/User/keybindings.json" } }
+    ]
+  },
+  {
+    app: "Finder", items: [
+      { a: "New Finder Window", k: ["cmd", "n"], d: "File", m: { w: "in-app", f: "Menu (remembered)", p: "Finder › File › New Finder Window" } },
+      { a: "Help", k: ["shift", "cmd", "/"], d: "Help", m: { w: "in-app", f: "Menu (remembered)", p: "Finder › Help › Help" } },
+      { a: "Quick Preview", k: ["opt", "space"], d: "File", m: { w: "in-app", f: "Menu (remembered)", p: "Finder › File › Quick Preview" } }
+    ]
+  },
+  {
+    app: "Notes", items: [
+      { a: "New Note", k: ["cmd", "n"], d: "File", m: { w: "in-app", f: "Menu (remembered)", p: "Notes › File › New Note" } },
+      { a: "Paste Plain Text", k: ["ctrl", "opt", "v"], d: "Edit", m: { w: "in-app", f: "Menu (remembered)", p: "Notes › Edit › Paste Plain Text" } }
+    ]
+  },
+  {
+    app: "Preview", items: [
+      { a: "New from Clipboard", k: ["cmd", "n"], d: "File", m: { w: "in-app", f: "Menu (remembered)", p: "Preview › File › New from Clipboard" } },
+      { a: "Zoom In", k: ["cmd", "="], d: "View", m: { w: "in-app", f: "Menu (remembered)", p: "Preview › View › Zoom In" } },
+      { a: "Zoom to Fit", k: ["cmd", "="], d: "View", m: { w: "in-app", f: "Menu (remembered)", p: "Preview › View › Zoom to Fit" } },
+      { a: "Enter Full Screen", k: ["fn", "f"], d: "View", m: { w: "in-app", f: "Menu (remembered)", p: "Preview › View › Enter Full Screen" } }
+    ]
+  },
+  {
+    app: "SnapClip", items: [
+      { a: "Open Clipboard Stack", k: ["ctrl", "opt", "v"], d: "", m: { w: "system-wide", f: "App settings", p: "SnapClip Preferences", h: "SnapClip › Settings › Global Shortcut" } }
+    ]
+  }
+];
+
+const $ = s => document.querySelector(s);
+const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const S = { cmd: "⌘", shift: "⇧", opt: "⌥", ctrl: "⌃", fn: "fn", left: "←", right: "→", up: "↑", down: "↓", enter: "↵", tab: "⇥", backspace: "⌫", space: "␣", escape: "esc", "1-0": "1–0" };
+const AL = { command: "cmd", "⌘": "cmd", option: "opt", alt: "opt", "⌥": "opt", control: "ctrl", "⌃": "ctrl", "⇧": "shift", "⏺": "fn", "🌐": "fn" };
+const MOD = ["fn", "ctrl", "opt", "shift", "cmd"];
+const EVERY = ["fn layer", "macOS", "Raycast"];
+const INNER = ["zsh", "neovim"];
+const HOSTS = ["Ghostty", "VS Code"];
+const CONFIGURED = ["VS Code", "Ghostty", "neovim", "zsh", "fn layer", "macOS"];
+const SAME_PAIR = new Set(["cmd+m", "shift+cmd+/", "cmd+`"]);
+const CTX = ["In Front", "Around It", "Other Apps"];
+const ST = { here: ["alert", "Clashes Here"], away: ["away", "Clashes in Another App"], may: ["may", "May Clash"], plan: ["plan", "Planned"] };
+
+const NM = {
+  zsh: '<path d="m4 17 6-6-6-6M12 19h8"/>',
+  neovim: '<path d="M5 20V4l14 16V4"/>',
+  "fn layer": '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15h10M7 9h.01M12 9h.01M17 9h.01"/>',
+  macOS: '<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>',
+  Raycast: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'
+};
+const IP = {
+  away: ['<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8zM2 12l9.2 4.2a2 2 0 0 0 1.6 0L22 12M2 17l9.2 4.2a2 2 0 0 0 1.6 0L22 17"/>', "#F5A97F"],
+  may: ['<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>', "#EED49F"],
+  alert: ['<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01"/>', "#ED8796"],
+  works: ['<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>'],
+  file: ['<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v5h6"/>'],
+  info: ['<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'],
+  change: ['<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>'],
+  plan: ['<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8z"/>', "#C6A0F6"],
+  free: ['<path d="M20 6 9 17l-5-5"/>', "#A6DA95"]
+};
+
+function ic(n, tip, txt) {
+  const s = E("span", "ic");
+  s.style.color = IP[n][1] || "var(--f)";
+  s.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + IP[n][0] + "</svg>";
+  if (txt != null) s.append(String(txt));
+  if (tip) s.dataset.tip = tip;
+  return s;
+}
+function icon(a) {
+  if (NM[a]) {
+    const s = E("span", "gl");
+    s.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + NM[a] + "</svg>";
+    return s;
+  }
+  return E("span", "gl app", a[0]);
+}
+
+let front = "Ghostty", app = null, view = null, det = false, mv = null, sel = 0, ps = 0;
+let shut = new Set(), rows = [], cur = [], po = [], activeState = "list";
+const ALL = D.flatMap(g => g.items.map(i => ({ g, i })));
+
+function chords(k) {
+  const out = []; let curC = [];
+  for (const x of k) {
+    curC.push(x.toLowerCase());
+    if (!MOD.includes(x.toLowerCase())) { out.push(curC); curC = []; }
+  }
+  if (curC.length) out.push(curC);
+  return out;
+}
+function canonChord(c) {
+  const ms = MOD.filter(m => c.includes(m));
+  const key = c.find(x => !MOD.includes(x)) || "";
+  return [...ms, key].filter(Boolean).join("+");
+}
+const ks = i => i.p || i.k;
+const ck = k => chords(k).map(canonChord).join(" ");
+const kt = k => chords(k).map(c => [...MOD.filter(m => c.includes(m)), ...c.filter(x => !MOD.includes(x))].map(x => S[x] || (x.length === 1 ? x.toUpperCase() : x)).join(" ")).join("  ");
+const layer = (g, i) => (EVERY.includes(g.app) || i.m?.w === "system-wide") ? 0 : INNER.includes(g.app) ? 2 : 1;
+const rank = (g, i) => {
+  const l = layer(g, i);
+  if (l === 0) { const n = EVERY.indexOf(g.app); return n >= 0 ? n : EVERY.length; }
+  return l === 1 ? 10 : 20;
+};
+const activeNow = g => g.app === front || EVERY.includes(g.app) || (HOSTS.includes(front) && INNER.includes(g.app));
+
+function refront() {
+  for (const g of D) {
+    g.o ??= D.indexOf(g);
+    g.z = g.app === front ? 0 : activeNow(g) ? 1 : 2;
+  }
+  D.sort((a, b) => a.z - b.z || a.o - b.o);
+}
+
+function keysOverlap(a, b, ga, ia, gb, ib) {
+  const ca = chords(a).map(canonChord), cb = chords(b).map(canonChord);
+  if (ca.join(" ") === cb.join(" ")) return true;
+  if (ca.length === 1 && cb.length > 1 && ca[0] === cb[0] && rank(ga, ia) < rank(gb, ib)) return true;
+  if (cb.length === 1 && ca.length > 1 && cb[0] === ca[0] && rank(gb, ib) < rank(ga, ia)) return true;
+  return false;
+}
+
+function clash(g, i, keys) {
+  const out = [];
+  const k = ck(keys);
+  for (const y of ALL) {
+    if (y.i === i) continue;
+    if (!keysOverlap(keys, ks(y.i), g, i, y.g, y.i)) continue;
+    const A = g.app, B = y.g.app;
+    const sameName = y.i.a.toLowerCase() === i.a.toLowerCase();
+    const la = layer(g, i), lb = layer(y.g, y.i);
+    if (sameName || SAME_PAIR.has(k)) {
+      out.push({ app: B, a: y.i.a, s: "ok", w: "same result" });
+      continue;
+    }
+    if (A === B) {
+      out.push(CONFIGURED.includes(A) ? { app: B, a: y.i.a, s: "may", w: "depends on what is focused" } : { app: B, a: y.i.a, s: "ok", w: "same app" });
+      continue;
+    }
+    const together = la === 0 || lb === 0 || (HOSTS.includes(A) && INNER.includes(B)) || (HOSTS.includes(B) && INNER.includes(A));
+    if (!together) {
+      out.push({ app: B, a: y.i.a, s: "ok", w: "never active together" });
+      continue;
+    }
+    const bFirst = rank(y.g, y.i) < rank(g, i);
+    const top = bFirst ? B : A;
+    const low = bFirst ? A : B;
+    const hostApp = HOSTS.includes(top) ? top : (la === 1 ? A : lb === 1 ? B : front);
+    const inFront = hostApp === front || (la === 0 && lb === 0) || (la === 0 && INNER.includes(B) && HOSTS.includes(front)) || (lb === 0 && INNER.includes(A) && HOSTS.includes(front));
+    const s = !inFront ? "away" : (top === "VS Code" && INNER.includes(low) ? "may" : "here");
+    const phrase = bFirst ? (top === "VS Code" ? "may get the keys first" : "gets the keys first") : "is blocked";
+    out.push({ app: B, a: y.i.a, s, w: phrase + (!inFront ? " in " + hostApp : "") });
+  }
+  return out;
+}
+
+function index() {
+  for (const x of ALL) x.i.c = clash(x.g, x.i, ks(x.i));
+}
+
+const stat = (i, s) => s === "plan" ? !!i.p : i.c.some(c => c.s === s);
+const KEYS = [..."abcdefghijklmnopqrstuvwxyz1234567890-=[];',./`\\"];
+function free(targetApp, mods) {
+  const scope = a => a === targetApp || EVERY.includes(a) || EVERY.includes(targetApp) || (HOSTS.includes(targetApp) && INNER.includes(a)) || (INNER.includes(targetApp) && HOSTS.includes(a));
+  return KEYS.filter(k => {
+    const c = ck([...mods, k]);
+    return !ALL.some(y => scope(y.g.app) && (ck(ks(y.i)) === c || (chords(ks(y.i)).length > 1 && canonChord(chords(ks(y.i))[0]) === c)));
+  });
+}
+
+const plan = () => ALL.filter(x => x.i.p);
+const listText = () => "# Shortcut changes\n" + plan().map(x => "\n- " + x.g.app + ": " + x.i.a + "\n  " + kt(x.i.k) + " → " + kt(x.i.p) + "\n  Change in: " + (x.i.m?.h || "System Settings › Keyboard › Keyboard Shortcuts… › App Shortcuts")).join("\n") + "\n";
+
+const terms = () => $("#q").value.toLowerCase().replace(/([⌘⌥⌃⇧⏺🌐])/g, " $1 ").split(/[\s+]+/).filter(Boolean).map(t => AL[t] || t);
+const hit = (g, i, ts) => ts.every(t => {
+  const flat = ks(i).map(x => x.toLowerCase());
+  return flat.includes(t) || (!MOD.includes(t) && t.length > 1 && (i.a + " " + g.app + " " + (g.sub || "") + " " + (i.d || "")).toLowerCase().includes(t));
+});
+
+function caps(k, ts) {
+  const wrap = E("span", "ks");
+  for (const ch of chords(k)) {
+    const ordered = [...MOD.filter(m => ch.includes(m)), ...ch.filter(x => !MOD.includes(x))];
+    for (const part of ordered) {
+      const label = S[part] || (part.length === 1 ? (k[0] === "space" ? part : part.toUpperCase()) : part);
+      wrap.append(E("kbd", ts.includes(part) ? "hit" : "", label));
+    }
+  }
+  return wrap;
+}
+
+function foot() {
+  const F = $("footer");
+  F.querySelectorAll(".act").forEach(x => x.remove());
+  const add = (t, ...k) => {
+    const s = E("span", "act", t), q = E("span", "ks");
+    k.forEach(x => q.append(E("kbd", "", x)));
+    s.append(q); F.append(s);
+  };
+  if (mv) {
+    if (mv.k) add("Add to Plan", "↵");
+    add("Cancel", "esc");
+  } else if (view === "plan" && plan().length) {
+    add("Details", "↵"); add("Copy Change List", "⌘", "↵"); add("Remove", "⌘", "⌫");
+  } else if (cur[sel]?.head) {
+    add("Expand", "↵"); add("Expand All", "⇧", "⌘", ".");
+  } else {
+    add("Details", "↵"); add("Move…", "⌘", "E"); add("Collapse", "⌘", "."); add("Actions", "⌘", "K");
+  }
+}
+
+function movePane(P, c) {
+  const { g, i } = c;
+  P.append(E("h2", "", "Move " + i.a));
+  const w = E("div", "mvk");
+  w.append(caps(i.k, []), E("span", "", "→"));
+  if (mv.k) w.append(caps(mv.k, [])); else w.append(E("span", "ph", "Press new keys…"));
+  P.append(w);
+  if (mv.k) {
+    const cs = clash(g, i, mv.k).filter(x => x.s !== "ok");
+    for (const s of ["here", "away", "may"]) {
+      const xs = cs.filter(x => x.s === s);
+      if (!xs.length) continue;
+      const h = E("h5"); h.append(ic(ST[s][0]), ST[s][1]); P.append(h);
+      xs.slice(0, 6).forEach(x => { const p = E("p"); p.append(E("b", "", x.app + "  "), x.a + " · " + x.w); P.append(p); });
+    }
+    if (!cs.length) {
+      const h = E("h5"); h.append(ic("free"), "Free");
+      P.append(h, E("p", "", "Nothing kbx knows of uses these keys together with " + g.app + "."));
+    }
+  }
+  const m0 = (mv.k || i.k).filter(k => MOD.includes(k));
+  const sets = [m0, ["ctrl", "opt"], ["opt", "cmd"], ["ctrl", "cmd"], ["opt", "shift"]].filter((m, n, a) => m.length && a.findIndex(x => ck(x) === ck(m)) === n).slice(0, 4);
+  const h = E("h5"); h.append(ic("free"), "Free Keys"); P.append(h);
+  for (const m of sets) {
+    const f = free(g.app, m);
+    if (!f.length) continue;
+    const r = E("div", "fr"); r.append(caps(m, []));
+    for (const k of f.slice(0, 8)) {
+      const b = E("kbd", "pk", k.toUpperCase());
+      b.onclick = () => { mv.k = [...m, k]; mark(); };
+      r.append(b);
+    }
+    P.append(r);
+  }
+}
+
+function pane() {
+  foot();
+  const P = $("#pane");
+  P.classList.toggle("on", !!det || !!mv);
+  P.replaceChildren();
+  const c = cur[sel];
+  if (c && c.head) { P.classList.remove("on"); return; }
+  if (mv && c) { P.classList.add("on"); return movePane(P, c); }
+  if (det === "list") {
+    P.classList.add("on");
+    P.append(E("h2", "", "Change List"), E("p", "", "Copied. Apply it yourself or give it to an agent."), E("pre", "", listText()));
+    return;
+  }
+  if (!det || !c) return;
+  const { g, i } = c;
+  const addSec = (n, h, items) => {
+    const H5 = E("h5"); H5.append(ic(n), h); P.append(H5);
+    for (const [b, s] of items) {
+      const q = E("p"); if (b) q.append(E("b", "", b + "  ")); q.append(s); P.append(q);
+    }
+  };
+  P.append(E("h2", "", i.a), caps(ks(i), []));
+  if (i.p) addSec("plan", "Planned", [["", "Moves from " + kt(i.k) + " to " + kt(i.p)]]);
+  for (const s of ["here", "away", "may"]) {
+    const x = i.c.filter(c => c.s === s);
+    if (x.length) addSec(ST[s][0], ST[s][1], [...x.slice(0, 6).map(c => [c.app, c.a + " · " + c.w]), ...(x.length > 6 ? [["", "and " + (x.length - 6) + " more"]] : [])]);
+  }
+  const ok = i.c.filter(c => c.s === "ok");
+  if (ok.length) addSec("free", "Also Uses These Keys", ok.slice(0, 6).map(c => [c.app, c.a + " · " + c.w]));
+  if (i.m) {
+    addSec("works", "Works", [["", i.m.w === "system-wide" ? "Everywhere" : "In " + g.app]]);
+    addSec("file", "Defined In", [[i.m.f, i.m.p]]);
+    if (i.id) addSec("info", "Command ID", [["", i.id]]);
+    if (i.m.g) addSec("info", "Note", [["", "A macOS default, not read from your settings"]]);
+    if (i.m.h) addSec("change", "How to Change", [["", i.m.h]]);
+  }
+}
+
+function draw() {
+  const ts = terms(), L = $("#list");
+  L.replaceChildren(); rows = []; cur = [];
+  refront(); index();
+  let c = 0, vis = 0, last = "";
+  if (ts.length && !view && ts.every(t => MOD.includes(t))) {
+    const a = app || front, f = free(a, ts);
+    const h = E("div", "sec");
+    const s = E("span", "gl fg"); s.append(ic("free"));
+    h.append(s, E("em", "", "Free Keys"), E("span", "role", "With " + kt(ts) + " in " + a), E("i", "", String(f.length)));
+    L.append(h);
+    const w = E("div", "fk");
+    f.forEach(k => w.append(caps([...ts, k], [])));
+    if (!f.length) w.append(E("span", "", "None left"));
+    L.append(w);
+  }
+  for (const g of D) {
+    if (app && g.app !== app) continue;
+    const it = g.items.filter(i => hit(g, i, ts) && (!view || stat(i, view)));
+    if (!it.length) continue;
+    if (g.app !== last) {
+      last = g.app;
+      const h = E("div", "sec"), cl = shut.has(g.app);
+      h.dataset.app = g.app;
+      h.classList.toggle("shut", cl);
+      const cv = E("span", "cv");
+      cv.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (cl ? "m9 18 6-6-6-6" : "m6 9 6 6 6-6") + '"/></svg>';
+      h.onclick = () => setOne(g.app);
+      h.append(cv, icon(g.app), E("em", "", g.app));
+      const roleText = ["In Front", "Active Now", ""][g.z];
+      if (roleText) h.append(E("span", "role", roleText));
+      const mine = D.filter(x => x.app === g.app).flatMap(x => x.items.filter(i => hit(x, i, ts) && (!view || stat(i, view))));
+      const tot = E("span", "tot");
+      for (const s of Object.keys(ST)) {
+        const n = mine.filter(i => stat(i, s)).length;
+        if (n) tot.append(ic(ST[s][0], n + " " + (n === 1 ? "shortcut" : "shortcuts") + ": " + ST[s][1], n));
+      }
+      h.append(tot, E("i", "", String(mine.length)));
+      L.append(h);
+      if (cl) { rows.push(h); cur.push({ g, head: true }); vis += mine.length; c++; }
+    }
+    if (shut.has(g.app)) continue;
+    if (g.sub) L.append(E("div", "subh", g.sub));
+    for (const i of it) {
+      const r = E("div", "r"), x = E("div", "x"), a = E("div", "a");
+      a.append(E("span", "", i.a));
+      if (i.d) a.append(E("small", "", i.d));
+      x.append(a); r.append(x);
+      if (i.p) r.append(ic("plan", "Planned: moves from " + kt(i.k) + " to " + kt(i.p)));
+      for (const s of ["here", "away", "may"]) {
+        const xs = i.c.filter(c => c.s === s);
+        if (xs.length) r.append(ic(ST[s][0], ST[s][1] + ": " + xs.slice(0, 3).map(c => c.app + ", " + c.a).join("; ")));
+      }
+      cur.push({ g, i });
+      if (i.p) { const o = caps(i.k, []); o.classList.add("old"); r.append(o, E("span", "arr", "→")); }
+      r.append(caps(ks(i), ts));
+      const n = c++; vis++;
+      r.onclick = () => { sel = n; mark(); };
+      rows.push(r); L.append(r);
+    }
+  }
+  sel = Math.min(sel, Math.max(0, rows.length - 1));
+  mark();
+  $("#n").textContent = "• " + vis + (vis === 1 ? " result" : " results");
+  $("#fl").textContent = view ? ST[view][1] : app || "All Apps";
+  if (!c && !L.children.length) {
+    const em = E("div", "em");
+    if (view === "plan") { em.append(E("strong", "", "Nothing planned yet"), "Select a shortcut and press ⌘E to move it."); }
+    else { em.append(E("strong", "", "No shortcuts match")); }
+    L.append(em);
+  }
+  document.querySelectorAll("[data-front]").forEach(b => b.classList.toggle("on", b.dataset.front === front));
+  document.querySelectorAll("[data-state]").forEach(b => b.classList.toggle("on", b.dataset.state === activeState));
+}
+
+function mark() {
+  pane();
+  rows.forEach((r, n) => r.classList.toggle("on", n === sel));
+  const r = rows[sel];
+  if (r) {
+    const L = $("#list"), t = r.offsetTop - L.offsetTop;
+    if (t - 40 < L.scrollTop) L.scrollTop = sel ? t - 40 : 0;
+    else if (t + 44 > L.scrollTop + L.clientHeight) L.scrollTop = t + 44 - L.clientHeight;
+  }
+}
+
+function setOne(a) {
+  shut.has(a) ? shut.delete(a) : shut.add(a);
+  draw();
+  const n = cur.findIndex(c => c.g.app === a);
+  if (n >= 0) { sel = n; mark(); }
+}
+function setAll() {
+  const apps = [...new Set(D.map(g => g.app))];
+  const open = apps.some(a => !shut.has(a));
+  apps.forEach(a => open ? shut.add(a) : shut.delete(a));
+  draw();
+}
+
+function pop(o) {
+  $("#pop").classList.toggle("on", o);
+  if (o) { $("#pq").value = ""; ps = 0; plist(); $("#pq").focus(); } else { $("#q").focus(); }
+}
+function plist() {
+  const q = $("#pq").value.toLowerCase(), P = $("#pl");
+  P.replaceChildren(); po = [];
+  const add = (a, n) => {
+    const d = E("div"); d.append(a ? icon(a) : "", E("span", "", a || "All Apps"), E("i", "", String(n)));
+    d.onclick = () => { app = a; view = null; pop(false); draw(); };
+    po.push(d); P.append(d);
+  };
+  if (!q) {
+    add(null, ALL.length);
+    for (const s of Object.keys(ST)) {
+      const d = E("div");
+      d.append(ic(ST[s][0]), E("span", "", ST[s][1]), E("i", "", String(ALL.filter(x => stat(x.i, s)).length)));
+      d.onclick = () => { view = s; app = null; pop(false); draw(); };
+      po.push(d); P.append(d);
+    }
+  }
+  CTX.forEach((t, z) => {
+    const as = [...new Set(D.filter(g => g.z === z).map(g => g.app))].filter(a => a.toLowerCase().includes(q));
+    if (as.length) P.append(E("h4", "", t));
+    as.forEach(a => add(a, D.filter(g => g.app === a).reduce((n, g) => n + g.items.length, 0)));
+  });
+  po.forEach((d, n) => d.classList.toggle("on", n === ps));
+}
+
+function applyState(state) {
+  activeState = state;
+  for (const x of ALL) delete x.i.p;
+  app = null; view = null; det = false; mv = null; shut.clear(); pop(false);
+  $("#q").value = ""; sel = 0;
+  if (state === "search") {
+    $("#q").value = "ctrl r"; draw();
+  } else if (state === "free") {
+    $("#q").value = "cmd+shift"; draw();
+  } else if (state === "details") {
+    draw();
+    const idx = cur.findIndex(c => c.i?.a === "Toggle Full Screen");
+    if (idx >= 0) sel = idx;
+    det = true; mark();
+  } else if (state === "move") {
+    draw();
+    const idx = cur.findIndex(c => c.i?.a === "Toggle Full Screen");
+    if (idx >= 0) sel = idx;
+    mv = { k: ["ctrl", "opt", "f"] }; mark();
+  } else if (state === "plan") {
+    const target = ALL.find(x => x.g.app === "Ghostty" && x.i.a === "Toggle Full Screen");
+    if (target) target.i.p = ["ctrl", "opt", "f"];
+    view = "plan"; draw();
+    det = true; mark();
+  } else if (state === "filter") {
+    draw(); pop(true);
+  } else if (state === "collapsed") {
+    D.forEach(g => shut.add(g.app));
+    draw();
+  } else {
+    draw();
+  }
+}
+
+$("#pill").onclick = () => pop(!$("#pop").classList.contains("on"));
+$("#pq").oninput = () => { ps = 0; plist(); };
+$("#q").oninput = () => { shut.clear(); draw(); };
+document.querySelectorAll("[data-state]").forEach(b => b.onclick = () => applyState(b.dataset.state));
+document.querySelectorAll("[data-front]").forEach(b => b.onclick = () => { front = b.dataset.front; applyState(activeState); });
+
+const TP = E("div"); TP.id = "tip"; document.body.append(TP);
+addEventListener("mouseover", e => {
+  const x = e.target.closest?.("[data-tip]");
+  TP.classList.toggle("on", !!x);
+  if (x) {
+    TP.textContent = x.dataset.tip;
+    const r = x.getBoundingClientRect();
+    TP.style.left = Math.max(8, Math.min(innerWidth - TP.offsetWidth - 8, r.left + r.width / 2 - TP.offsetWidth / 2)) + "px";
+    TP.style.top = (r.top - TP.offsetHeight - 6) + "px";
+  }
+});
+
+addEventListener("keydown", e => {
+  const P = $("#pop").classList.contains("on"), k = e.key;
+  if (mv) {
+    e.preventDefault();
+    if (k === "Escape") { mv = null; mark(); return; }
+    if (k === "Enter" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (mv.k && cur[sel]?.i) { cur[sel].i.p = mv.k; mv = null; det = true; draw(); }
+      return;
+    }
+    if (["Meta", "Shift", "Alt", "Control", "Fn"].includes(k)) return;
+    const m = [e.ctrlKey && "ctrl", e.altKey && "opt", e.shiftKey && "shift", e.metaKey && "cmd"].filter(Boolean);
+    if (!m.length && !/^F\d/.test(k)) return;
+    mv.k = [...m, k.toLowerCase()]; mark(); return;
+  }
+  if (e.metaKey && e.code === "Period") { e.preventDefault(); e.shiftKey ? setAll() : (cur[sel] && setOne(cur[sel].g.app)); return; }
+  if (e.metaKey && k.toLowerCase() === "e" && cur[sel] && !cur[sel].head) { e.preventDefault(); mv = {}; mark(); return; }
+  if (e.metaKey && k.toLowerCase() === "p") { e.preventDefault(); pop(!P); return; }
+  if (view === "plan" && e.metaKey && k === "Enter") { e.preventDefault(); det = "list"; mark(); return; }
+  if (view === "plan" && e.metaKey && k === "Backspace" && cur[sel]?.i) { e.preventDefault(); delete cur[sel].i.p; det = false; draw(); return; }
+  if (k === "Escape") { e.preventDefault(); if (P) pop(false); else if (det) { det = false; mark(); } return; }
+  if (k === "Enter" && !P) { e.preventDefault(); if (cur[sel]?.head) setOne(cur[sel].g.app); else { det = !det; mark(); } return; }
+  if (k === "ArrowDown" || k === "ArrowUp") {
+    e.preventDefault();
+    if (P) { ps = Math.max(0, Math.min(po.length - 1, ps + (k === "ArrowDown" ? 1 : -1))); po.forEach((d, n) => d.classList.toggle("on", n === ps)); }
+    else { sel = Math.max(0, Math.min(rows.length - 1, sel + (k === "ArrowDown" ? 1 : -1))); mark(); }
+  }
+});
+
+const hash = new URLSearchParams(location.hash.slice(1));
+applyState(hash.get("state") || "list");
+</script>
+</body>
+</html>

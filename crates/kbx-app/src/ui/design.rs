@@ -492,9 +492,33 @@ points!(
         dot_glow_alpha
     }
 );
+/// The split's shares.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SplitSize {
+    pub list: f32,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by shortcuts_view details pane in Task 13")
+    )]
+    pub details: f32,
+}
 points!(
-    /// The split's shares.
-    SplitSize { list }
+    /// The shortcuts list's sizes.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by shortcut components and view in Tasks 10-11")
+    )]
+    ShortcutsSize {
+        row,
+        heading,
+        heading_gap_top,
+        heading_gap_bottom,
+        group,
+        app_icon,
+        status_icon,
+        chevron
+    }
 );
 points!(
     /// The empty view's sizes.
@@ -562,6 +586,11 @@ pub struct Components {
     pub panel: PanelSize,
     pub footer: FooterSize,
     pub split: SplitSize,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by shortcut components and view in Tasks 10-11")
+    )]
+    pub shortcuts: ShortcutsSize,
     pub empty: EmptySize,
     pub hero: HeroSize,
     pub quote: QuoteSize,
@@ -702,6 +731,21 @@ mod tests {
         assert!((d.components.row.height - 56.).abs() < f32::EPSILON);
         assert!((d.components.split.list - 0.34).abs() < f32::EPSILON);
         assert!((d.rounded.window - 14.).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn reads_the_shortcut_sizes() {
+        let d = parse(DESIGN_MD).unwrap();
+        let near = |a: f32, b: f32| (a - b).abs() < f32::EPSILON;
+        assert!(near(d.components.shortcuts.row, 36.));
+        assert!(near(d.components.shortcuts.heading, 32.));
+        assert!(near(d.components.shortcuts.heading_gap_top, 8.));
+        assert!(near(d.components.shortcuts.heading_gap_bottom, 4.));
+        assert!(near(d.components.shortcuts.group, 24.));
+        assert!(near(d.components.shortcuts.app_icon, 20.));
+        assert!(near(d.components.shortcuts.status_icon, 12.));
+        assert!(near(d.components.shortcuts.chevron, 14.));
+        assert!(near(d.components.split.details, 0.36));
     }
 
     #[test]

@@ -131,19 +131,19 @@ Paths below leave out the `crates/` prefix.
 
 **Steps:**
 
-- [ ] **Step 1: Mark the last knowledge-base version**: `git tag knowledge-base 0682ed7` (main before this branch; local; pushing it waits for the owner).
-- [ ] **Step 2: Write the fixtures**, each in its source's real shape with invented content. Apps: macOS, Ghostty, Code, Finder, Notes, Preview, plus one app with a global shortcut (`works: "system-wide"`). Include one case for every clash rule and merge rule in the spec, and:
+- [x] **Step 1: Mark the last knowledge-base version**: `git tag knowledge-base 0682ed7` (main before this branch; local; pushing it waits for the owner).
+- [x] **Step 2: Write the fixtures**, each in its source's real shape with invented content. Apps: macOS, Ghostty, Code, Finder, Notes, Preview, plus one app with a global shortcut (`works: "system-wide"`). Include one case for every clash rule and merge rule in the spec, and:
   - `keyclash.json`: `schema_version: 1`, `all_shortcuts` with `action, app, bundle, detail, found_in, how_to_change, id, keys, typed, works` and `guess`; two `Karabiner-Elements` rows; a VS Code id and label on the same keys, and an id alone (`workbench.action.togglePanel`); one row whose `typed` is `double cmd` (a double tap).
   - `hotkeys.json`: the ten "Go to space 1…10" (`fn 1` … `fn 0`), `fn ⇧ W`, `fn F`.
   - `ghostty.txt`: `keybind = super+shift+comma=reload_config`, `super+==increase_font_size:1`, `ctrl+alt+arrow_left=goto_split:left`, `copy=copy_to_clipboard:mixed`, and one combination that is also in Ghostty's menu.
   - `neovim.json`: `[{"mode":"n","lhs":"<C-R>","desc":"Redo"}, …]` with `d` and `D`, and ` sd` (the leader is a space).
   - `shortcuts.yaml`: `_shortcuts` with `zsh` (a list, one broken binding), `raycast`, `vscode`, `macos` (a map), and `amethyst` (not installed).
-- [ ] **Step 3: Draw the page** from the mockup's CSS and behaviour with the fixtures' data: the list, a search, free keys, details, a move, the plan, the filter, collapsed apps. Add its row to the README.
-- [ ] **Step 4: Write the failing test** `reads_the_shortcut_sizes`: `design().components.shortcuts.row == 36.` and `.heading == 32.`, and `components.split.details == 0.36`.
-- [ ] **Step 5: Run it**: `cargo nextest run -p kbx-app reads_the_shortcut_sizes`. Expected: does not compile, no field `shortcuts`.
-- [ ] **Step 6: Add the tokens** to DESIGN.md and their struct to `design.rs`. Run the test: PASS.
-- [ ] **Step 7: Check no real data**: compare every name and path in the page and fixtures with the mockup's; only public app and macOS names may match. Run the gate.
-- [ ] **Step 8: Commit** `docs: Draw the shortcuts page on sample data`.
+- [x] **Step 3: Draw the page** from the mockup's CSS and behaviour with the fixtures' data: the list, a search, free keys, details, a move, the plan, the filter, collapsed apps. Add its row to the README.
+- [x] **Step 4: Write the failing test** `reads_the_shortcut_sizes`: `design().components.shortcuts.row == 36.` and `.heading == 32.`, and `components.split.details == 0.36`.
+- [x] **Step 5: Run it**: `cargo nextest run -p kbx-app reads_the_shortcut_sizes`. Expected: does not compile, no field `shortcuts`.
+- [x] **Step 6: Add the tokens** to DESIGN.md and their struct to `design.rs`. Run the test: PASS.
+- [x] **Step 7: Check no real data**: compare every name and path in the page and fixtures with the mockup's; only public app and macOS names may match. Run the gate.
+- [x] **Step 8: Commit** `docs: Draw the shortcuts page on sample data`.
 
 ### Task 2: Keys
 
