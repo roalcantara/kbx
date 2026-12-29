@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use gpui_kit::Keystroke;
+use gpui_kit::{Keystroke, OperatingSystem};
 use serde::Deserialize;
 
 /// The catalog as shipped.
@@ -506,7 +506,7 @@ pub fn normalize(keys: &str) -> Option<String> {
     if keys.contains(char::is_whitespace) {
         return None;
     }
-    let keystroke = Keystroke::parse(keys).ok()?;
+    let keystroke = Keystroke::parse_with_os(keys, OperatingSystem::Mac).ok()?;
     if keystroke.key.is_empty() {
         return None;
     }

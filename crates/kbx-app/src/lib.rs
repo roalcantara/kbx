@@ -102,15 +102,19 @@ pub fn run(config: Config, notices: Vec<String>, trace: bool) {
             if trace {
                 trace::enable(cx);
             }
-            if let Err(error) = panel::open(config, notices, cx) {
-                #[expect(
-                    clippy::print_stderr,
-                    reason = "the window failed to open: stderr is the only channel left"
-                )]
-                {
-                    eprintln!("kbx: {error}");
+            let opening = panel::open(config, notices, cx);
+            cx.spawn(async move |cx: &mut gpui_kit::AsyncApp| {
+                if let Err(error) = opening.await {
+                    #[expect(
+                        clippy::print_stderr,
+                        reason = "the window failed to open: stderr is the only channel left"
+                    )]
+                    {
+                        eprintln!("kbx: {error}");
+                    }
+                    cx.update(|cx| cx.quit());
                 }
-                cx.quit();
-            }
+            })
+            .detach();
         });
 }

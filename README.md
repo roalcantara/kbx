@@ -173,6 +173,5 @@ Every change passes `mise run gate`.
 
 ## License
 
-[MIT](LICENSE). The patched crates in `crates/third-party/` keep their own licenses: `block` is MIT
-([its LICENSE](crates/third-party/block/LICENSE)) and `gpui-pre-macos` is Apache-2.0
-([its LICENSE](crates/third-party/gpui-pre-macos/LICENSE-APACHE)).
+[MIT](LICENSE). The patched crate in `crates/third-party/`, `gpui_platform_macos`, keeps its own: Apache-2.0
+([its LICENSE](crates/third-party/gpui-platform-macos/LICENSE-APACHE)).

@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use futures::FutureExt as _;
 use gpui_kit::component::{ActiveTheme as _, ThemeMode};
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
@@ -53,8 +54,8 @@ fn sample_config(home: &Path) -> Config {
 
 fn open(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<SearchView>) {
     cx.update(gpui_kit::init);
-    cx.update(|cx| cx.bind_keys(key_bindings(&Catalog::default())));
-    cx.update(|cx| {
+    cx.update(|cx| cx.bind_keys(key_bindings(&Catalog::default(), cx)));
+    let opening = cx.update(|cx| {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(
                 Point::default(),
@@ -65,8 +66,9 @@ fn open(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<Sea
         gpui_kit::open_window(options, cx, |window, cx| {
             cx.new(|cx| SearchView::new(config, Catalog::default(), window, cx))
         })
-        .unwrap()
-    })
+    });
+    cx.run_until_parked();
+    opening.now_or_never().unwrap().unwrap()
 }
 
 fn selected_title(view: &Entity<SearchView>, cx: &mut TestAppContext) -> Option<String> {
@@ -194,7 +196,7 @@ fn lists_entries_by_title_and_narrows_them_as_the_user_types(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn copies_a_command_with_its_primary_action(cx: &mut TestAppContext) {
     let (_home, window, view) = open_with_query(cx, "kubectl");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("kubectl get pods -A"));
     assert_eq!(
@@ -635,7 +637,7 @@ fn the_action_bar_opens_details_and_runs_the_primary_action(cx: &mut TestAppCont
 #[gpui_kit::test]
 fn task_t1_opens_a_bookmark_with_a_query_and_one_chord(cx: &mut TestAppContext) {
     let (_home, window, _view) = open_with_query(cx, "conference");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     assert_eq!(
         cx.opened_url().as_deref(),
         Some("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
@@ -645,7 +647,7 @@ fn task_t1_opens_a_bookmark_with_a_query_and_one_chord(cx: &mut TestAppContext) 
 #[gpui_kit::test]
 fn task_t2_copies_a_command_with_a_query_and_one_chord(cx: &mut TestAppContext) {
     let (_home, window, _view) = open_with_query(cx, "docker");
-    press(cx, window, "secondary-enter");
+    press(cx, window, "cmd-enter");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("docker ps -a"));
 }

@@ -313,7 +313,8 @@
 
 - [ ] qlkb **-** Type-check tools/graph/graph.ts in hk: it needs TypeScript and Bun's types (checked once with tsc, strict, 2026-10-10)
 
-- [ ] EsTc **-** Drop the vendored block 0.1.6 patch once GPUI Kit no longer depends on block (objc2/block2 migration)
+- [x] EsTc **-** Drop the vendored block 0.1.6 patch once GPUI Kit no longer depends on block (objc2/block2 migration)
+  - **Comments**: wsS8
 
 - [ ] BuLS **-** Run Graphify's semantic pass (mise run graph build graphify --force) once API keys are in fnox
 
@@ -546,3 +547,4 @@
 - oVyk **-** 2026-11-08: Won't do: the experiment is dropped (owner); the specs, plans and benchmark kit are removed.
 - rHRP **-** 2026-11-08: Won't do: the experiment is dropped (owner); the specs, plans and benchmark kit are removed.
 - SAJU **-** 2026-11-08: Won't do: the experiment is dropped (owner); the specs, plans and benchmark kit are removed.
+- wsS8 **-** 2026-12-29: done with GPUI Kit 1.2.0, whose macOS layer is on objc2 and block2; the block patch is removed.

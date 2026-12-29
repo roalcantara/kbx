@@ -12,8 +12,7 @@
     "TODO.md",
     "CHANGELOG.md",
     ".mise/**",
-    "crates/third-party/block/**",
-    "crates/third-party/gpui-pre-macos/**",
+    "crates/third-party/gpui-platform-macos/**",
     ".claude/settings.local.json",
     "**/*.lock"
   ],
