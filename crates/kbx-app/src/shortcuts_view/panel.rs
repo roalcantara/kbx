@@ -18,7 +18,7 @@ use super::actions::{self, ActionState, ShortcutAction};
 use super::theme::{ThemePicker, ThemeRow};
 use super::{Overlay, Pane, ShortcutsView, filter};
 use crate::editor;
-use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut, Nav, OpenActions, OpenFilter, capture_nav};
+use crate::keys::{Back, CollapseAll, MoveShortcut, Nav, OpenActions, OpenFilter, capture_nav};
 use crate::ui::action_panel::{
     PanelHost, PanelPage, PanelSection, PanelState, flat_index, focus_later, matches, popover, scroll_to_visible,
     view_panel,
@@ -248,7 +248,7 @@ impl ShortcutsView {
                     self.notify(notice, window, cx);
                 }
             }
-            (ShortcutAction::Collapse, _) => self.collapse(&Collapse, window, cx),
+            (ShortcutAction::Collapse, _) => self.fold(true, window, cx),
             (ShortcutAction::CollapseAll, _) => self.collapse_all(&CollapseAll, window, cx),
             (ShortcutAction::CopyChanges, _) => self.copy_changes(window, cx),
             (ShortcutAction::Refresh, _) => self.refresh(window, cx),

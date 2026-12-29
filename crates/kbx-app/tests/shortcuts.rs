@@ -238,6 +238,21 @@ fn enter_query(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppCont
     cx.run_until_parked();
 }
 
+/// As [`launch_cached`], with `overrides` of the catalog in config.toml.
+fn launch_overriding(
+    overrides: &str,
+    cx: &mut TestAppContext,
+) -> (tempfile::TempDir, AnyWindowHandle, Entity<ShortcutsView>) {
+    let dir = tempfile::tempdir().unwrap();
+    cached_config(dir.path(), true);
+    let prefs = dir.path().join(".config/kbx/config.toml");
+    let sources = fs::read_to_string(&prefs).unwrap();
+    fs::write(&prefs, format!("{sources}{overrides}")).unwrap();
+    let (window, view) = launch_with(cx, Config::load(dir.path(), &dir.path().join("data")).unwrap());
+    wait_refresh_done(&view, cx);
+    (dir, window, view)
+}
+
 /// As [`launch_cached`], still refreshing: every Keyclash run adds a line to the file, after `sleep_secs`.
 fn launch_counting(
     cx: &mut TestAppContext,
@@ -355,10 +370,9 @@ fn assert_every_app_collapsed(view: &Entity<ShortcutsView>, collapsed: bool, cx:
 }
 
 fn assert_toggle_all_apps(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) {
-    send_key(window, "shift-cmd-.", cx);
+    send_key(window, "cmd-.", cx);
     assert_every_app_collapsed(view, true, cx);
-    // What macOS reports for ⇧⌘. on a real keyboard.
-    send_key(window, "cmd->", cx);
+    send_key(window, "cmd-.", cx);
     assert_every_app_collapsed(view, false, cx);
 }
 
@@ -423,7 +437,7 @@ fn typing_filters(cx: &mut TestAppContext) {
 fn arrows_reach_a_collapsed_heading_and_enter_opens_it(cx: &mut TestAppContext) {
     let (_dir, window, view) = launch_cached(cx);
 
-    send_key(window, "cmd-.", cx);
+    send_key(window, "left", cx);
     assert_selected_collapsed_app(&view, "Ghostty", cx);
 
     let rebuilds_before = cx.read(|cx| view.read(cx).rebuild_count());
@@ -441,18 +455,74 @@ fn arrows_reach_a_collapsed_heading_and_enter_opens_it(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
-fn cmd_dot_collapses_with_the_search_focused(cx: &mut TestAppContext) {
+fn left_collapses_and_right_expands_the_app(cx: &mut TestAppContext) {
     let (_dir, window, view) = launch_cached(cx);
+    send_key(window, "down", cx);
+    let chosen = selected_shortcut(&view, cx);
+    send_key(window, "right", cx);
+    assert_eq!(selected_shortcut(&view, cx), chosen, "already expanded");
 
-    send_key(window, "cmd-.", cx);
-    assert_selected_collapsed_app(&view, "Ghostty", cx);
+    for _ in 0..2 {
+        send_key(window, "left", cx);
+        assert_selected_collapsed_app(&view, "Ghostty", cx);
+    }
+    assert!(!app_states(&view, cx)[1].2, "only the selected app collapses");
 
-    send_key(window, "cmd-.", cx);
+    send_key(window, "right", cx);
     assert_selected_shortcut_expanded(&view, cx);
 }
 
 #[gpui_kit::test]
-fn shift_cmd_dot_collapses_all_then_expands_all(cx: &mut TestAppContext) {
+fn left_and_right_move_the_cursor_in_a_search(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    enter_query(window, "rdo", cx);
+    for key in ["left", "left", "left", "right"] {
+        send_key(window, key, cx);
+    }
+    assert!(app_states(&view, cx).iter().all(|(_, _, collapsed)| !collapsed));
+    enter_query(window, "e", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).query_text().to_owned()), "redo");
+    assert_eq!(
+        cx.read(|cx| view.read(cx).footer_keys()),
+        ["Details ↵", "Move… ⌘E", "Actions ⌘K"]
+    );
+    send_key(window, "cmd-.", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).footer_keys()), ["Expand ↵", "Expand All ⌘."]);
+}
+
+#[gpui_kit::test]
+fn left_and_right_move_the_cursor_in_the_filter(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    send_key(window, "cmd-p", cx);
+    enter_query(window, "indr", cx);
+    for key in ["left", "left", "left", "left", "right", "left"] {
+        send_key(window, key, cx);
+    }
+    enter_query(window, "f", cx);
+    for key in ["right", "right", "right"] {
+        send_key(window, key, cx);
+    }
+    enter_query(window, "e", cx);
+    send_key(window, "enter", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).filter().clone()),
+        Filter::App("Finder".to_owned())
+    );
+}
+
+#[gpui_kit::test]
+fn an_overridden_collapse_key_works_in_a_search(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_overriding("[actions.collapse]\nkeys = \"cmd-j\"\n", cx);
+
+    send_key(window, "left", cx);
+    assert_selected_shortcut_expanded(&view, cx);
+    enter_query(window, "redo", cx);
+    send_key(window, "cmd-j", cx);
+    assert!(app_states(&view, cx)[0].2);
+}
+
+#[gpui_kit::test]
+fn cmd_dot_collapses_all_then_expands_all(cx: &mut TestAppContext) {
     let (_dir, window, view) = launch_cached(cx);
     assert_toggle_all_apps(window, &view, cx);
 }
@@ -474,7 +544,7 @@ fn a_click_toggles_a_heading(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_new_search_opens_the_matches(cx: &mut TestAppContext) {
     let (_dir, window, view) = launch_cached(cx);
-    send_key(window, "shift-cmd-.", cx);
+    send_key(window, "cmd-.", cx);
     enter_query(window, "redo", cx);
 
     let apps = app_states(&view, cx);
@@ -600,16 +670,13 @@ fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
 
     assert_eq!(
         cx.read(|cx| view.read(cx).footer_keys()),
-        ["Details ↵", "Move… ⌘E", "Collapse ⌘.", "Actions ⌘K"]
+        ["Details ↵", "Move… ⌘E", "Collapse ←", "Actions ⌘K"]
     );
 
-    send_key(window, "cmd-.", cx);
-    assert_eq!(
-        cx.read(|cx| view.read(cx).footer_keys()),
-        ["Expand ↵", "Expand All ⇧⌘."]
-    );
+    send_key(window, "left", cx);
+    assert_eq!(cx.read(|cx| view.read(cx).footer_keys()), ["Expand →", "Expand All ⌘."]);
 
-    send_key(window, "cmd-.", cx);
+    send_key(window, "right", cx);
     update_view(window, &view, cx, |v, window, cx| {
         v.set_filter(Filter::Status(Status::Planned), window, cx);
     });
@@ -1144,21 +1211,14 @@ fn copies_the_keys(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_screens_keys_follow_the_catalog(cx: &mut TestAppContext) {
-    let dir = tempfile::tempdir().unwrap();
-    cached_config(dir.path(), true);
-    let prefs = dir.path().join(".config/kbx/config.toml");
-    let sources = fs::read_to_string(&prefs).unwrap();
-    fs::write(
-        &prefs,
-        format!("{sources}[screens.shortcuts]\nenter = \"copy-keys\"\ncmd-enter = \"details\"\n"),
-    )
-    .unwrap();
-    let (window, view) = launch_with(cx, Config::load(dir.path(), &dir.path().join("data")).unwrap());
-    wait_refresh_done(&view, cx);
+    let (_dir, window, view) = launch_overriding(
+        "[screens.shortcuts]\nenter = \"copy-keys\"\ncmd-enter = \"details\"\n",
+        cx,
+    );
 
     assert_eq!(
         cx.read(|cx| view.read(cx).footer_keys()),
-        ["Copy Keys ↵", "Details ⌘↵", "Move… ⌘E", "Collapse ⌘.", "Actions ⌘K"]
+        ["Copy Keys ↵", "Details ⌘↵", "Move… ⌘E", "Collapse ←", "Actions ⌘K"]
     );
     let shortcut = selected_shortcut(&view, cx);
     send_key(window, "enter", cx);

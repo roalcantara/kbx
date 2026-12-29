@@ -69,8 +69,10 @@ actions!(
         LastRow,
         /// The first row.
         FirstRow,
-        /// Collapse or expand the selected shortcut's app.
+        /// Collapse the selected line's app.
         Collapse,
+        /// Expand the selected line's app.
+        Expand,
         /// Collapse all shown apps, or expand them all if all are collapsed.
         CollapseAll,
         /// Open the move pane for the selected shortcut.
@@ -83,7 +85,11 @@ actions!(
 #[must_use]
 pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
     let context = Some(SHORTCUTS_CONTEXT);
-    let predicate = KeyBindingContextPredicate::parse(SHORTCUTS_CONTEXT).ok().map(Rc::new);
+    let anywhere = KeyBindingContextPredicate::parse(SHORTCUTS_CONTEXT).ok().map(Rc::new);
+    // These go before a text field's own use of the key, and leave it to the field when they do not apply.
+    let over_text = KeyBindingContextPredicate::parse(&format!("{SHORTCUTS_CONTEXT} > Input"))
+        .ok()
+        .map(Rc::new);
     let mut bindings: Vec<KeyBinding> = catalog
         .actions
         .iter()
@@ -95,18 +101,32 @@ pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
                 "refresh" => Box::new(Rebuild),
                 "collapse" => Box::new(Collapse),
                 "collapse-all" => Box::new(CollapseAll),
+                "expand" => Box::new(Expand),
                 "move-shortcut" => Box::new(MoveShortcut),
                 _ => return None,
             };
-            Some((keys, action))
+            let folds = matches!(id, "collapse" | "collapse-all" | "expand");
+            Some((keys, action, folds))
         })
-        .flat_map(|(keys, action)| {
-            // The catalog keeps only keys that parse, so none is lost here.
-            let load =
-                |keys: &str| KeyBinding::load(keys, action.boxed_clone(), predicate.clone(), false, None, cx).ok();
-            [load(keys), as_reported(keys).as_deref().and_then(load)]
+        .flat_map(|(keys, action, folds)| {
+            let contexts = [Some(&anywhere), folds.then_some(&over_text)];
+            let spellings = [Some(keys.to_owned()), as_reported(keys)];
+            let mut loaded = Vec::new();
+            for context in contexts.into_iter().flatten() {
+                for keys in spellings.iter().flatten() {
+                    // The catalog keeps only keys that parse, so none is lost here.
+                    loaded.extend(KeyBinding::load(
+                        keys,
+                        action.boxed_clone(),
+                        context.clone(),
+                        false,
+                        None,
+                        cx,
+                    ));
+                }
+            }
+            loaded
         })
-        .flatten()
         .collect();
     bindings.extend([
         KeyBinding::new("enter", ScreenEnter, context),
@@ -218,8 +238,8 @@ mod tests {
         let bindings = cx.read(|cx| key_bindings(&Catalog::default(), cx));
         assert_eq!(
             bindings.len(),
-            21,
-            "six of the catalog, one of them twice, fourteen fixed"
+            24,
+            "seven of the catalog, three of them over text too, fourteen fixed"
         );
     }
 

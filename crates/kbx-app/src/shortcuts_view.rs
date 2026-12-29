@@ -43,7 +43,7 @@ use crate::APP_ID;
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::{
-    Back, Collapse, CollapseAll, Nav, Quit, Rebuild, SHORTCUTS_CONTEXT, ScreenCmdBackspace, ScreenCmdEnter,
+    Back, Collapse, CollapseAll, Expand, Nav, Quit, Rebuild, SHORTCUTS_CONTEXT, ScreenCmdBackspace, ScreenCmdEnter,
     ScreenEnter, bind_nav,
 };
 use crate::mac::{self, RunningApp};
@@ -799,12 +799,34 @@ impl ShortcutsView {
         self.select(next, cx);
     }
 
-    pub(super) fn collapse(&mut self, _: &Collapse, window: &mut Window, cx: &mut Context<Self>) {
+    /// Collapses the selected line's app, or expands it. Nothing when it already is.
+    pub(super) fn fold(&mut self, collapse: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.pane == Pane::Move || self.overlay != Overlay::None {
             return;
         }
-        if let Some(app) = self.app_of_selected() {
+        if let Some(app) = self.app_of_selected()
+            && self.collapsed.contains(&app) != collapse
+        {
             self.toggle_app(&app, window, cx);
+        }
+    }
+
+    /// Whether action `id`'s key is a plain ← or →, which moves the cursor in a text.
+    pub(super) fn is_cursor_key(&self, id: &str) -> bool {
+        let keys = self.catalog.actions.get(id).and_then(|action| action.keys.as_deref());
+        matches!(keys, Some("left" | "right"))
+    }
+
+    /// The key of *Collapse* or *Expand*: the text cursor keeps it in a search with text, a panel or the move pane.
+    fn fold_key(&mut self, collapse: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let id = if collapse { "collapse" } else { "expand" };
+        let in_text = self.pane == Pane::Move
+            || self.overlay != Overlay::None
+            || (self.is_cursor_key(id) && !self.query_input.read(cx).value().is_empty());
+        if in_text {
+            cx.propagate();
+        } else {
+            self.fold(collapse, window, cx);
         }
     }
 
@@ -939,7 +961,8 @@ impl Render for ShortcutsView {
         let root = v_flex()
             .track_focus(&self.focus)
             .key_context(SHORTCUTS_CONTEXT)
-            .on_action(cx.listener(Self::collapse))
+            .on_action(cx.listener(|this, _: &Collapse, w, cx| this.fold_key(true, w, cx)))
+            .on_action(cx.listener(|this, _: &Expand, w, cx| this.fold_key(false, w, cx)))
             .on_action(cx.listener(Self::collapse_all))
             .on_action(cx.listener(|this, _: &ScreenEnter, w, cx| this.screen_key("enter", w, cx)))
             .on_action(cx.listener(|this, _: &ScreenCmdEnter, w, cx| this.screen_key("cmd-enter", w, cx)))

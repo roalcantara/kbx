@@ -71,9 +71,10 @@ app ("Windows", "Search") are small labels. zsh, neovim, the `fn` layer and macO
 
 **Order:** the front app, then what is active around it, then other apps: running ones first, then by name.
 
-**Collapsing:** ⌘. toggles the selected shortcut's app, ⇧⌘. toggles all, and a click on a heading toggles that one. A
+**Collapsing:** ← collapses the selected shortcut's app, → expands it, ⌘. toggles all, and a click on a heading toggles
+that one. While the search has text, ← and → move its cursor instead. A
 collapsed heading is a row: ↑↓ reach it, ↵ expands it. kbx opens with everything expanded, and a new search expands the
-apps with matches; ⇧⌘. still works on the results.
+apps with matches; ⌘. still works on the results.
 
 **Details (↵)** opens a pane on the right: clashes by status and who gets the keys, other uses of the same keys that do
 no harm, where the shortcut works, where it is defined, how to change it, and a note when it is a macOS default that was

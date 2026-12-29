@@ -383,6 +383,6 @@ shot('06-plan', () => {
   key(35, 'cmd'); type('planned'); key(36)
 })
 shot('07-filter', () => key(35, 'cmd'))
-shot('08-collapsed', () => key(47, 'shift+cmd'))
+shot('08-collapsed', () => key(47, 'cmd'))
 console.log(`wrote ${out}`)
 '''

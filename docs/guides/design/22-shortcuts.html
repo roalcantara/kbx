@@ -503,9 +503,9 @@ function foot() {
   } else if (view === "plan" && plan().length) {
     add("Details", "↵"); add("Copy Change List", "⌘", "↵"); add("Remove", "⌘", "⌫");
   } else if (cur[sel]?.head) {
-    add("Expand", "↵"); add("Expand All", "⇧", "⌘", ".");
+    add("Expand", "→"); add("Expand All", "⌘", ".");
   } else {
-    add("Details", "↵"); add("Move…", "⌘", "E"); add("Collapse", "⌘", "."); add("Actions", "⌘", "K");
+    add("Details", "↵"); add("Move…", "⌘", "E"); add("Collapse", "←"); add("Actions", "⌘", "K");
   }
 }
 
@@ -777,7 +777,12 @@ addEventListener("keydown", e => {
     if (!m.length && !/^F\d/.test(k)) return;
     mv.k = [...m, k.toLowerCase()]; mark(); return;
   }
-  if (e.metaKey && e.code === "Period") { e.preventDefault(); e.shiftKey ? setAll() : (cur[sel] && setOne(cur[sel].g.app)); return; }
+  if (e.metaKey && e.code === "Period") { e.preventDefault(); setAll(); return; }
+  if ((k === "ArrowLeft" || k === "ArrowRight") && !P && !$("#q").value) {
+    e.preventDefault();
+    if (cur[sel] && !cur[sel].head === (k === "ArrowLeft")) setOne(cur[sel].g.app);
+    return;
+  }
   if (e.metaKey && k.toLowerCase() === "e" && cur[sel] && !cur[sel].head) { e.preventDefault(); mv = {}; mark(); return; }
   if (e.metaKey && k.toLowerCase() === "p") { e.preventDefault(); pop(!P); return; }
   if (view === "plan" && e.metaKey && k === "Enter") { e.preventDefault(); det = "list"; mark(); return; }

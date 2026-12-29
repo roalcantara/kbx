@@ -8,7 +8,7 @@ use kbx_domain::outline::{Filter, Line};
 use super::actions::ShortcutAction;
 use super::{Overlay, Pane, ShortcutsView, SourceFailure};
 use crate::catalog::{SCREEN_KEYS, Screen, fill};
-use crate::keys::{Back, Collapse, CollapseAll, MoveShortcut, OpenActions, OpenFilter};
+use crate::keys::{Back, CollapseAll, MoveShortcut, OpenActions, OpenFilter};
 use crate::ui::footer::{Dot, footer, key_item, status};
 use crate::ui::header::plain_button;
 use crate::ui::keycap::caps;
@@ -90,9 +90,23 @@ impl ShortcutsView {
             .filter_map(|key| Some((own.get(*key)?.clone(), caps(key))))
             .filter(|(id, _)| id != "add-to-plan" || has_keys)
             .collect();
+        // ← and → are the text cursor's while the search has text, so the footer does not offer them then.
+        let works = |id: &str| self.query_text.is_empty() || !self.is_cursor_key(id);
         match screen {
-            Screen::Shortcuts => items.extend(["move-shortcut", "collapse", "actions"].map(keyed)),
-            Screen::Heading => items.push(("expand-all".to_owned(), keyed("collapse-all").1)),
+            Screen::Shortcuts => items.extend(
+                ["move-shortcut", "collapse", "actions"]
+                    .into_iter()
+                    .filter(|id| works(id))
+                    .map(keyed),
+            ),
+            Screen::Heading => {
+                for item in &mut items {
+                    if item.0 == "expand" && works("expand") {
+                        *item = keyed("expand");
+                    }
+                }
+                items.push(("expand-all".to_owned(), keyed("collapse-all").1));
+            }
             Screen::Planned | Screen::Move => {}
         }
         items
@@ -114,7 +128,7 @@ impl ShortcutsView {
             "actions" => self.open_actions(&OpenActions, window, cx),
             "filter" => self.open_filter(&OpenFilter, window, cx),
             "refresh" => self.refresh(window, cx),
-            "collapse" => self.collapse(&Collapse, window, cx),
+            "collapse" => self.fold(true, window, cx),
             "collapse-all" | "expand-all" => self.collapse_all(&CollapseAll, window, cx),
             "move-shortcut" => self.start_move(&MoveShortcut, window, cx),
             "copy-change-list" => self.copy_changes(window, cx),

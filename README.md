@@ -40,19 +40,20 @@ open ~/Applications/kbx.app
 
 Then press **⌥K** anywhere to open the panel. kbx reads the shortcuts by itself; the front app's come first.
 
-| Key      | Does                                                          |
-| -------- | ------------------------------------------------------------- |
-| type     | search names, apps, groups and keys: `new tab`, `cmd shift`   |
-| ↑ ↓      | move the selection; ⌘↑ ⌘↓ the ends, Page Up/Down a page       |
-| ↩        | show or hide a shortcut's details; expand a collapsed app     |
-| ⌘E       | plan new keys for the shortcut: press them, or type them      |
-| ⌘. / ⇧⌘. | collapse the shortcut's app / every app                       |
-| ⌘P       | filter by app or status (clashes, may clash, planned)         |
-| ⌘K       | all actions, and the themes                                   |
-| ⌘R       | read the shortcuts again                                      |
-| ⌘↩ / ⌘⌫  | with the Planned filter: copy the change list / remove a move |
-| Esc      | close what is open, then hide the panel                       |
-| ⌘Q       | quit kbx                                                      |
+| Key     | Does                                                          |
+| ------- | ------------------------------------------------------------- |
+| type    | search names, apps, groups and keys: `new tab`, `cmd shift`   |
+| ↑ ↓     | move the selection; ⌘↑ ⌘↓ the ends, Page Up/Down a page       |
+| ↩       | show or hide a shortcut's details; expand a collapsed app     |
+| ⌘E      | plan new keys for the shortcut: press them, or type them      |
+| ← / →   | collapse / expand the app; in a search, move the text cursor  |
+| ⌘.      | collapse or expand every app                                  |
+| ⌘P      | filter by app or status (clashes, may clash, planned)         |
+| ⌘K      | all actions, and the themes                                   |
+| ⌘R      | read the shortcuts again                                      |
+| ⌘↩ / ⌘⌫ | with the Planned filter: copy the change list / remove a move |
+| Esc     | close what is open, then hide the panel                       |
+| ⌘Q      | quit kbx                                                      |
 
 Search only modifiers, such as `cmd shift`, and the free keys with them come first.
 

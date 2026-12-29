@@ -4,7 +4,8 @@
 #
 # Keys use GPUI's spelling: modifiers joined by `-` before the key (`cmd-e`, `shift-cmd-.`).
 
-# `keys` binds the action everywhere in the panel but the move pane.
+# `keys` binds the action everywhere in the panel but the move pane. A plain `left` or `right` moves the text cursor
+# instead while the search has text.
 [actions.details]
 label = "Details"
 
@@ -22,14 +23,15 @@ keys = "cmd-r"
 
 [actions.collapse]
 label = "Collapse"
-keys = "cmd-."
+keys = "left"
 
 [actions.collapse-all]
 label = "Collapse All"
-keys = "shift-cmd-."
+keys = "cmd-."
 
 [actions.expand]
 label = "Expand"
+keys = "right"
 
 [actions.expand-all]
 label = "Expand All"
