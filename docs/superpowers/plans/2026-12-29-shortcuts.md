@@ -176,7 +176,7 @@ pub fn modifier(word: &str) -> Option<Mods>;   // "alt" → OPT, "⌘" → CMD, 
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests.** They compare `Display`, which joins with `+` and separates a sequence with a space:
+- [x] **Step 1: Write the failing tests.** They compare `Display`, which joins with `+` and separates a sequence with a space:
 
 ```rust
 #[test]
@@ -217,10 +217,10 @@ fn refuses_text_without_a_key() {
 
 Add `survives_json`: a `Keys` written and read by serde_json is equal to itself.
 
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-domain keys::`. Expected: does not compile.
-- [ ] **Step 3: Implement.** One rule reads all plain text: modifiers gather until a key ends the combination, so a second key starts the next one. Shifted US symbols (`? ! @ # $ % ^ & * ( ) _ + { } | : " < > ~`) become shift plus their base key, in every parser. Letters are lowercased, except that a lone uppercase letter in `parse_vim` adds shift. The named keys, with their other spellings: `enter` (return, return_or_enter, cr, ↵), `tab` (⇥), `space` (␣), `escape` (esc, ⎋), `delete` (backspace, bs, delete_or_backspace, ⌫), `forwarddelete` (del, ⌦), `left right up down` (arrow_left…, ←→↑↓), `home`, `end`, `pageup` (page_up), `pagedown` (page_down), `f1`–`f20`, Ghostty's `digit_N`, `bracket_left`, `bracket_right`, `comma`, `period`, `slash`, `backslash`, `semicolon`, `quote`, `backquote`, `minus`, `equal`, `plus`. Case does not matter in names. Any other word longer than one character is `Unknown`.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat(domain): Read keys from every source's spelling`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-domain keys::`. Expected: does not compile.
+- [x] **Step 3: Implement.** One rule reads all plain text: modifiers gather until a key ends the combination, so a second key starts the next one. Shifted US symbols (`? ! @ # $ % ^ & * ( ) _ + { } | : " < > ~`) become shift plus their base key, in every parser. Letters are lowercased, except that a lone uppercase letter in `parse_vim` adds shift. The named keys, with their other spellings: `enter` (return, return_or_enter, cr, ↵), `tab` (⇥), `space` (␣), `escape` (esc, ⎋), `delete` (backspace, bs, delete_or_backspace, ⌫), `forwarddelete` (del, ⌦), `left right up down` (arrow_left…, ←→↑↓), `home`, `end`, `pageup` (page_up), `pagedown` (page_down), `f1`–`f20`, Ghostty's `digit_N`, `bracket_left`, `bracket_right`, `comma`, `period`, `slash`, `backslash`, `semicolon`, `quote`, `backquote`, `minus`, `equal`, `plus`. Case does not matter in names. Any other word longer than one character is `Unknown`.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat(domain): Read keys from every source's spelling`.
 
 ### Task 3: Shortcuts and the five readers
 
