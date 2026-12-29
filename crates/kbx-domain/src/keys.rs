@@ -367,7 +367,7 @@ fn is_standalone_glyph(ch: char) -> bool {
 }
 
 /// Splits plain key text into raw tokens, treating `+` as a separator when another token follows.
-fn tokenize_plain(text: &str) -> Vec<String> {
+pub(crate) fn tokenize_plain(text: &str) -> Vec<String> {
     let mut raw = Vec::new();
     let mut chars = text.chars().peekable();
     while let Some(&ch) = chars.peek() {
@@ -439,7 +439,7 @@ fn shifted_symbol(ch: char) -> Option<&'static str> {
 }
 
 /// Normalises a key token (non-modifier) into `(extra_mods, canonical_key)`.
-fn canonical_key(token: &str) -> Result<(Mods, String), KeysError> {
+pub(crate) fn canonical_key(token: &str) -> Result<(Mods, String), KeysError> {
     let lower = token.to_ascii_lowercase();
     let named = match lower.as_str() {
         "enter" | "return" | "return_or_enter" | "cr" | "↵" | "⏎" => Some((Mods::NONE, "enter")),

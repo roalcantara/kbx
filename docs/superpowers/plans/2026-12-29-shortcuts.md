@@ -463,11 +463,11 @@ impl Board {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `order_and_separator_do_not_matter` (`cmd+shift`, `shift cmd`, `⌘⇧` and `command SHIFT` match the same entries and give `only_modifiers() == Some(SHIFT|CMD)`); `one_character_is_a_key` (`n` matches ⌘N, not a name with an n); `a_word_matches_key_name_app_or_group` (`left`, `split`, `ghostty`, `spaces`); `modifier_words_match_only_keys` (`shift` does not match a shortcut named "Shift Focus" on ⌘J); `a_digit_matches_a_range` (`3` matches `fn+1-0`); `planned_keys_are_searched`; `every_word_must_match`; `finds_in_3000_within_a_frame` (3,000 generated entries under 16 ms; `#[cfg_attr(debug_assertions, ignore = "timed in release only")]`, so the gate does not time a debug build).
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-domain find::`. Expected: does not compile.
-- [ ] **Step 3: Implement.** Names compare lowercased; a word of two or more characters matches the start of a key's name. Keep each entry's lowercased text on `Board`, not rebuilt per keystroke.
-- [ ] **Step 4: Run the tests**: PASS, also with `cargo nextest run -p kbx-domain --release find::`. Run the gate.
-- [ ] **Step 5: Commit** `feat(domain): Search shortcuts by name and keys`.
+- [x] **Step 1: Write the failing tests:** `order_and_separator_do_not_matter` (`cmd+shift`, `shift cmd`, `⌘⇧` and `command SHIFT` match the same entries and give `only_modifiers() == Some(SHIFT|CMD)`); `one_character_is_a_key` (`n` matches ⌘N, not a name with an n); `a_word_matches_key_name_app_or_group` (`left`, `split`, `ghostty`, `spaces`); `modifier_words_match_only_keys` (`shift` does not match a shortcut named "Shift Focus" on ⌘J); `a_digit_matches_a_range` (`3` matches `fn+1-0`); `planned_keys_are_searched`; `every_word_must_match`; `finds_in_3000_within_a_frame` (3,000 generated entries under 16 ms; `#[cfg_attr(debug_assertions, ignore = "timed in release only")]`, so the gate does not time a debug build).
+- [x] **Step 2: Run** `cargo nextest run -p kbx-domain find::`. Expected: does not compile.
+- [x] **Step 3: Implement.** Names compare lowercased; a word of two or more characters matches the start of a key's name. Keep each entry's lowercased text on `Board`, not rebuilt per keystroke.
+- [x] **Step 4: Run the tests**: PASS, also with `cargo nextest run -p kbx-domain --release find::`. Run the gate.
+- [x] **Step 5: Commit** `feat(domain): Search shortcuts by name and keys`.
 
 ### Task 8: The list's lines
 

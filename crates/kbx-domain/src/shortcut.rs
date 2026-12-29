@@ -88,3 +88,24 @@ pub(crate) fn test_shortcut(app: &str, name: &str, keys: &str) -> Shortcut {
         source: Source::Keyclash,
     }
 }
+
+#[cfg(test)]
+pub(crate) fn generated_shortcuts(count: usize) -> Vec<Shortcut> {
+    let apps = [
+        "Ghostty", "VS Code", "Finder", "Notes", "Preview", "macOS", "zsh", "neovim", "fn layer",
+    ];
+    let mods = ["cmd", "shift+cmd", "opt+cmd", "ctrl+opt", "ctrl+shift", "fn"];
+    let keys: Vec<char> = "abcdefghijklmnopqrstuvwxyz1234567890".chars().collect();
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        let app = apps[i % apps.len()];
+        let m = mods[(i / apps.len()) % mods.len()];
+        let k = keys[(i / (apps.len() * mods.len())) % keys.len()];
+        out.push(test_shortcut(
+            app,
+            &format!("Toggle Split Action {i}"),
+            &format!("{m}+{k}"),
+        ));
+    }
+    out
+}

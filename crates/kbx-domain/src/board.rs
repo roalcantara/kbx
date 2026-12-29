@@ -58,6 +58,8 @@ pub struct Judged {
     pub planned: Option<Keys>,
     /// Overlapping shortcuts across the board.
     pub uses: Vec<Use>,
+    /// Pre-lowercased searchable text (`name`, `app`, `group`, `detail`) cached on the board.
+    pub(crate) haystack: String,
 }
 
 impl Judged {
@@ -109,11 +111,13 @@ impl Board {
                     }
                 }
             }
+            let haystack = build_haystack(&shortcut);
             expanded.push(exp);
             entries.push(Judged {
                 shortcut,
                 planned,
                 uses: Vec::new(),
+                haystack,
             });
         }
 
@@ -256,6 +260,23 @@ impl Board {
         // Rule 6: active together right now.
         Verdict::Clash(Status::ClashesHere)
     }
+}
+
+/// Builds the pre-lowercased searchable text for a shortcut.
+fn build_haystack(s: &Shortcut) -> String {
+    let mut text = String::with_capacity(s.name.len() + s.app.len() + 32);
+    text.push_str(&s.name);
+    text.push(' ');
+    text.push_str(&s.app);
+    if let Some(group) = &s.group {
+        text.push(' ');
+        text.push_str(group);
+    }
+    if let Some(detail) = &s.detail {
+        text.push(' ');
+        text.push_str(detail);
+    }
+    text.to_lowercase()
 }
 
 /// How two expanded key sets collide.
@@ -485,18 +506,7 @@ mod tests {
     #[test]
     #[ignore = "release timing check"]
     fn judges_three_thousand_under_50ms() {
-        let apps = [
-            "Ghostty", "VS Code", "Finder", "Notes", "Preview", "macOS", "zsh", "neovim", "fn layer",
-        ];
-        let mods = ["cmd", "shift+cmd", "opt+cmd", "ctrl+opt", "ctrl+shift", "fn"];
-        let keys: Vec<char> = "abcdefghijklmnopqrstuvwxyz1234567890".chars().collect();
-        let mut shortcuts = Vec::with_capacity(3000);
-        for i in 0..3000 {
-            let app = apps[i % apps.len()];
-            let m = mods[(i / apps.len()) % mods.len()];
-            let k = keys[(i / (apps.len() * mods.len())) % keys.len()];
-            shortcuts.push(make(app, &format!("Action {i}"), &format!("{m}+{k}")));
-        }
+        let shortcuts = crate::shortcut::generated_shortcuts(3000);
         let start = Instant::now();
         let board = Board::new(shortcuts, sample_contexts(), &Plan::default(), Some("Ghostty"));
         let elapsed = start.elapsed();
