@@ -845,3 +845,56 @@ fn showing_resets_the_view(cx: &mut TestAppContext) {
     let first = cx.read(|cx| view.read(cx).outline().step(None, 0));
     assert_eq!(cx.read(|cx| view.read(cx).selected()), first);
 }
+
+#[gpui_kit::test]
+fn enter_opens_and_closes_details(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    assert!(!cx.read(|cx| view.read(cx).is_showing_details()));
+
+    send_key(window, "enter", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
+
+    send_key(window, "enter", cx);
+    assert!(!cx.read(|cx| view.read(cx).is_showing_details()));
+}
+
+#[gpui_kit::test]
+fn escape_closes_details_then_hides_kbx(cx: &mut TestAppContext) {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let (_dir, window, view) = launch_cached(cx);
+    let hides = Arc::new(AtomicUsize::new(0));
+    let hides_cb = hides.clone();
+    update_view(window, &view, cx, |v, _, _| {
+        v.set_on_hide(move |_| {
+            hides_cb.fetch_add(1, Ordering::Relaxed);
+        });
+    });
+
+    send_key(window, "enter", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
+    assert_eq!(hides.load(Ordering::Relaxed), 0);
+
+    send_key(window, "escape", cx);
+    assert!(!cx.read(|cx| view.read(cx).is_showing_details()));
+    assert_eq!(hides.load(Ordering::Relaxed), 0, "first Esc closes details only");
+
+    send_key(window, "escape", cx);
+    assert_eq!(hides.load(Ordering::Relaxed), 1, "second Esc hides kbx");
+}
+
+#[gpui_kit::test]
+fn details_follow_the_selection(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    send_key(window, "enter", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
+    let first_sections = cx.read(|cx| view.read(cx).details_sections());
+    let first_sel = cx.read(|cx| view.read(cx).selected());
+
+    send_key(window, "down", cx);
+    assert!(cx.read(|cx| view.read(cx).is_showing_details()));
+    assert_ne!(cx.read(|cx| view.read(cx).selected()), first_sel);
+    let second_sections = cx.read(|cx| view.read(cx).details_sections());
+    assert_ne!(first_sections, second_sections);
+}

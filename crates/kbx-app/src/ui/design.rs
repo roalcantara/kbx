@@ -497,10 +497,6 @@ points!(
 #[serde(deny_unknown_fields)]
 pub struct SplitSize {
     pub list: f32,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by shortcuts_view details pane in Task 13")
-    )]
     pub details: f32,
 }
 points!(

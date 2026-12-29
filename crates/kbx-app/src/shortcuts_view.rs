@@ -10,10 +10,10 @@ use std::time::{Duration, Instant, SystemTime};
 use futures::StreamExt as _;
 use futures::channel::mpsc;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::{VirtualListScrollHandle, WindowExt as _, v_flex};
+use gpui_kit::component::{VirtualListScrollHandle, WindowExt as _, h_flex, v_flex};
 use gpui_kit::{
-    AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement, Pixels, Point, Render,
-    ScrollStrategy, Size, Subscription, Task, Window, size,
+    App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, Point, Render, ScrollStrategy, Size, Styled as _, Subscription, Task, Window, div, size,
 };
 use kbx_domain::board::{Board, Status};
 use kbx_domain::contexts::app_of;
@@ -26,6 +26,7 @@ use kbx_domain::read::Read;
 use kbx_domain::scan::{LIMIT, ScanError, Snapshot, read as scan_read};
 use kbx_domain::shortcut::{Shortcut, Source};
 
+pub mod details;
 mod footer;
 mod header;
 mod list;
@@ -139,6 +140,7 @@ pub struct ShortcutsView {
     debounce_task: Option<Task<()>>,
     refresh_task: Option<Task<()>>,
     icon_task: Option<Task<()>>,
+    on_hide: Box<dyn Fn(&App)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -204,6 +206,7 @@ impl ShortcutsView {
             debounce_task: None,
             refresh_task: None,
             icon_task: None,
+            on_hide: Box::new(App::hide),
             _subscriptions: vec![input_sub],
         };
         view.rebuild_with_seen(Some(seen));
@@ -409,6 +412,28 @@ impl ShortcutsView {
         self.pane
     }
 
+    /// Whether the shortcut details pane is currently open for a shortcut row.
+    #[must_use]
+    pub fn is_showing_details(&self) -> bool {
+        self.pane == Pane::Details
+            && self
+                .selected
+                .and_then(|ix| self.outline.lines.get(ix))
+                .is_some_and(|line| matches!(line, Line::Shortcut(_) | Line::NotFound(_)))
+    }
+
+    /// The details sections currently displayed for the selected shortcut (empty if details are closed).
+    #[must_use]
+    pub fn details_sections(&self) -> Vec<details::Section> {
+        if !self.is_showing_details() {
+            return Vec::new();
+        }
+        match self.selected.and_then(|ix| self.outline.lines.get(ix)) {
+            Some(Line::Shortcut(entry_idx)) => details::sections(&self.board, *entry_idx, &self.catalog.messages),
+            _ => Vec::new(),
+        }
+    }
+
     /// The currently active debounced query text.
     #[must_use]
     pub fn query_text(&self) -> &str {
@@ -440,6 +465,11 @@ impl ShortcutsView {
     /// Sets the cached scan timestamp directly for staleness tests.
     pub fn set_scanned_at_for_test(&mut self, scanned_at: Option<SystemTime>) {
         self.snapshot.scanned_at = scanned_at;
+    }
+
+    /// Overrides the hide action (defaults to `App::hide`), so headless tests can observe hides.
+    pub fn set_on_hide(&mut self, f: impl Fn(&App) + 'static) {
+        self.on_hide = Box::new(f);
     }
 
     /// Toggles collapse for `app` (exposed for UI integration tests).
@@ -766,7 +796,7 @@ impl ShortcutsView {
             self.pane = Pane::None;
             cx.notify();
         } else {
-            cx.hide();
+            (self.on_hide)(cx);
         }
     }
 
@@ -851,10 +881,26 @@ impl Render for ShortcutsView {
             .on_action(cx.listener(|_: &mut Self, _: &OpenActions, _, _| {}))
             .on_action(cx.listener(|this, _: &Rebuild, w, cx| this.refresh(w, cx)))
             .on_action(cx.listener(Self::back));
+        let body = {
+            let list = div().flex_1().min_w_0().h_full().child(self.render_list(window, cx));
+            let mut split = h_flex().size_full().child(list);
+            if self.is_showing_details() {
+                match self.selected.and_then(|ix| self.outline.lines.get(ix)) {
+                    Some(Line::Shortcut(entry_idx)) => {
+                        split = split.child(details::render_pane(&self.board, *entry_idx, &self.catalog.messages));
+                    }
+                    Some(Line::NotFound(planned)) => {
+                        split = split.child(details::render_missing_pane(planned, &self.catalog.messages));
+                    }
+                    _ => {}
+                }
+            }
+            split
+        };
         panel_frame(
             bind_nav(root, cx, Self::nav),
             self.render_header(cx),
-            self.render_list(window, cx),
+            body,
             self.render_footer(cx),
         )
     }

@@ -665,7 +665,7 @@ impl ShortcutsView {
 - [x] **Step 5: Log what was skipped**: under `kbx --trace`, one line per source with its count, its `skipped` and its time. No shortcut names.
 - [x] **Step 6: Run the tests**: PASS. Run the gate.
 - [x] **Step 7: Commit** `feat: Show every shortcut, the front app's first`.
-- [ ] **Step 8: OWNER CHECKPOINT.** Build with `cargo build --release`, then ask the owner to quit their kbx and run `target/release/kbx --trace`, or to let you run `mise run show`. To check: over Ghostty and over Finder the right app comes first; headings stick; icons load; the trace shows a keystroke drawn within 16 ms. Fix what they report in this task, in one more commit.
+- [x] **Step 8: OWNER CHECKPOINT.** Build with `cargo build --release`, then ask the owner to quit their kbx and run `target/release/kbx --trace`, or to let you run `mise run show`. To check: over Ghostty and over Finder the right app comes first; headings stick; icons load; the trace shows a keystroke drawn within 16 ms. Fix what they report in this task, in one more commit.
 
 ### Task 13: Details
 
@@ -682,11 +682,11 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `details_explain_each_use`: clashes come first, by status, each line naming the other app and shortcut and who gets the keys; then Also Uses These Keys, with the reason it does no harm; then Works, What It Does (a description), Defined In, How to Change. The wording is the one in Decisions, and a seventh use becomes `and 1 more`. `says_when_a_macos_default_was_not_read`. `shows_the_internal_id`. UI: `enter_opens_and_closes_details`; `escape_closes_details_then_hides_kbx`; `details_follow_the_selection`.
-- [ ] **Step 2: Run them.** Expected: fail to compile.
-- [ ] **Step 3: Implement** the pane at `split.details`, with the row's icons in its headings.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: Explain a shortcut's clashes in its details`.
+- [x] **Step 1: Write the failing tests:** `details_explain_each_use`: clashes come first, by status, each line naming the other app and shortcut and who gets the keys; then Also Uses These Keys, with the reason it does no harm; then Works, What It Does (a description), Defined In, How to Change. The wording is the one in Decisions, and a seventh use becomes `and 1 more`. `says_when_a_macos_default_was_not_read`. `shows_the_internal_id`. UI: `enter_opens_and_closes_details`; `escape_closes_details_then_hides_kbx`; `details_follow_the_selection`.
+- [x] **Step 2: Run them.** Expected: fail to compile.
+- [x] **Step 3: Implement** the pane at `split.details`, with the row's icons in its headings.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: Explain a shortcut's clashes in its details`.
 
 ### Task 14: The filter
 
