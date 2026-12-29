@@ -41,7 +41,7 @@ fn item_strings(item: &YamlOwned) -> Vec<String> {
             .filter_map(|(_, v)| as_str(v))
             .map(|s| s.trim().to_owned())
             .collect(),
-        _ => as_str(item).map(|s| vec![s.trim().to_owned()]).unwrap_or_default(),
+        _ => as_str(item).map_or_default(|s| vec![s.trim().to_owned()]),
     }
 }
 

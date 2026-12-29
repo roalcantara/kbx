@@ -479,8 +479,7 @@ fn runs_one_query_after_typing_settles(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn moves_the_selection_with_the_arrow_keys(cx: &mut TestAppContext) {
-    let home = tempfile::tempdir().unwrap();
-    let (window, view) = open(cx, sample_config(home.path()));
+    let (_home, window, view) = fresh(cx);
     let all = titles(&view, cx);
     assert_eq!(selected_title(&view, cx).as_ref(), all.first());
     press(cx, window, "down");
@@ -1001,8 +1000,7 @@ fn shows_the_filter_s_keys_in_the_footer_while_it_is_open(cx: &mut TestAppContex
 #[gpui_kit::test]
 fn previews_a_theme_restores_it_on_escape_and_keeps_it_on_return(cx: &mut TestAppContext) {
     let home = tempfile::tempdir().unwrap();
-    let config = sample_config(home.path());
-    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    let config = themed_config(home.path());
     let preferences = config.preferences().to_path_buf();
     let (window, _view) = open(cx, config);
     let window_colour = || kbx_app::theme::active_palette().role("window").hex();
@@ -1050,6 +1048,19 @@ fn fresh(cx: &mut TestAppContext) -> (tempfile::TempDir, AnyWindowHandle, Entity
     (home, window, view)
 }
 
+/// `sample_config` with the seeded themes in its themes folder.
+fn themed_config(home: &Path) -> Config {
+    let config = sample_config(home);
+    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    config
+}
+
+/// Opens the filter and counts its rows.
+fn open_filter_rows(cx: &mut TestAppContext, window: AnyWindowHandle, view: &Entity<SearchView>) -> usize {
+    open_filter(cx, window);
+    cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum()
+}
+
 /// ⌘K, then the root search's first match for `label`, run with ↵.
 fn run_from_panel(cx: &mut TestAppContext, window: AnyWindowHandle, label: &'static str) {
     for step in [None, Some(label)] {
@@ -1078,8 +1089,7 @@ fn audit_k1_cmd_down_and_cmd_up_jump_to_the_list_s_ends(cx: &mut TestAppContext)
 #[gpui_kit::test]
 fn audit_k2_keeps_the_filter_s_selected_row_in_view(cx: &mut TestAppContext) {
     let (_home, window, view) = fresh(cx);
-    open_filter(cx, window);
-    let rows: usize = cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum();
+    let rows = open_filter_rows(cx, window, &view);
     for _ in 0..rows {
         press(cx, window, "down");
     }
@@ -1177,8 +1187,7 @@ fn audit_cmd_number_under_the_action_panel_runs_no_row(cx: &mut TestAppContext) 
 #[gpui_kit::test]
 fn audit_closing_theme_with_cmd_k_restores_the_theme(cx: &mut TestAppContext) {
     let home = tempfile::tempdir().unwrap();
-    let config = sample_config(home.path());
-    kbx_app::theme::folder::seed(&config.themes_dir()).unwrap();
+    let config = themed_config(home.path());
     let (window, _view) = open(cx, config);
     let window_colour = || kbx_app::theme::active_palette().role("window").hex();
     let native = window_colour();
@@ -1327,8 +1336,7 @@ fn a_refresh_keeps_the_selected_entry(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn cmd_arrows_reach_the_filter_s_ends(cx: &mut TestAppContext) {
     let (_home, window, view) = fresh(cx);
-    open_filter(cx, window);
-    let rows: usize = cx.read(|cx| view.read(cx).panel_labels(cx)).iter().map(Vec::len).sum();
+    let rows = open_filter_rows(cx, window, &view);
     press(cx, window, "cmd-down");
     assert_eq!(cx.read(|cx| view.read(cx).panel_selected()), rows - 1);
     press(cx, window, "cmd-up");

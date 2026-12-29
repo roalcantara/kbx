@@ -106,11 +106,7 @@ impl SearchView {
         }
         let filter = self.list.read(cx).delegate().filter();
         let label = filter_summary(filter, &self.catalog);
-        let filter_caps = self.catalog.actions["filter"]
-            .keys
-            .as_deref()
-            .map(caps)
-            .unwrap_or_default();
+        let filter_caps = self.catalog.actions["filter"].keys.as_deref().map_or_default(caps);
         row.child(lead_icon("search"))
             .child(
                 // A single-line input consumes ↑ and ↓ without propagating them, so they are
@@ -137,8 +133,8 @@ impl SearchView {
                     self.filter_popover(
                         Button::new("filter-button")
                             .custom(plain_button(cx))
-                    // No button padding: the contents sit on the window's content edge.
-                    .px_0()
+                            // No button padding: the contents sit on the window's content edge.
+                            .px_0()
                             .child(filter_pill(label, filter_caps)),
                         cx,
                     ),

@@ -103,9 +103,9 @@ fn file_content(pane: &mut PaneContent, row: &ReportRow, file: &FileReport, m: &
     if let Some(error) = &file.error {
         pane.chip.clone_from(&m.report_failed_chip);
         pane.quote = Some((Tone::Error, error.message.clone()));
-        pane.excerpt = file.excerpt.as_deref().map(excerpt_lines).unwrap_or_default();
+        pane.excerpt = file.excerpt.as_deref().map_or_default(excerpt_lines);
         if let Some(line) = error.line {
-            let column = error.column.map(|c| c.to_string()).unwrap_or_default();
+            let column = error.column.map_or_default(|c| c.to_string());
             let text = fill(&m.report_pane_line, &[("line", &line.to_string()), ("column", &column)]);
             pane.facts.push((
                 m.report_pane_location.clone(),
@@ -251,10 +251,12 @@ pub fn report_pane(
         div,
     };
 
-    use crate::ui::chip::pill;
-    use crate::ui::design::{TextRoleExt as _, design, pt};
-    use crate::ui::keycap::ChipState;
-    use crate::ui::tile::{TileSize, tile};
+    use crate::ui::{
+        chip::pill,
+        design::{TextRoleExt as _, design, pt},
+        keycap::ChipState,
+        tile::{TileSize, tile},
+    };
 
     let d = design();
     let c = &d.colors;

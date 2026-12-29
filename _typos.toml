@@ -2,6 +2,8 @@
 extend-exclude = [".mise/", "crates/kbx-domain/tests/fixtures/", "target/", "*.lock"]
 
 [default.extend-words]
+# arbitre, the workflow linter (mise.toml, hk.pkl).
+arbitre = "arbitre"
 # Tag names a naive "drop the s" once produced; docs/doctrine/tag-conventions.doctrine.md quotes them as examples.
 maco = "maco"
 kubernete = "kubernete"

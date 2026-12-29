@@ -1,7 +1,7 @@
-amends "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Builtins.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Builtins.pkl"
 
-min_hk_version = "2.0.1"
+min_hk_version = "2.19.0"
 
 exclude = List("target", ".git", "tmp", "crates/third-party/block", "crates/third-party/gpui-pre-macos")
 display_skip_reasons = List()
@@ -173,6 +173,8 @@ local baseline_steps = new Mapping<String, Step> {
         exclude = generated
     }
     ["large-files"] = (Builtins.check_added_large_files) {
+        // As before hk 2.19, which sizes binary files too: docs/guides/design holds two ONGs over the limit.
+        allow_binary = false
         // design:shots commits deliberate 2× screenshots (owner, 2026-10-13, O2).
         exclude = List("tools/design/shots/**")
     }
@@ -197,11 +199,8 @@ local baseline_steps = new Mapping<String, Step> {
     ["mise"] = Builtins.mise
     ["dprint"] = Builtins.dprint
     ["shellcheck"] = Builtins.shellcheck
-    // jactionlint: the maintained fork of actionlint (mise deprecates actionlint); hk has no builtin for it yet.
-    ["actionlint"] {
-        glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
-        check = "mise exec -- jactionlint {{files}}"
-    }
+    // arbitre: the maintained fork of actionlint (jdx/arbitre).
+    ["arbitre"] = Builtins.arbitre
     // pinact checks each pinned SHA against GitHub's API: 60 calls an hour without a token, which one run can use
     // up. mise resolves the token (its env vars, the gh keyring) but does not export it to the tools it runs, so the
     // step passes it on, to pinact alone. GITHUB_TOKEN (CI) wins; with no token, pinact runs unauthenticated as before.

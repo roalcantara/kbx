@@ -177,9 +177,7 @@ fn notes_blocks(notes: &YamlOwned, files: &NoteFiles) -> Vec<Block> {
             })
             .collect(),
         YamlOwned::Mapping(_) => map_blocks(notes, files),
-        _ => as_str(notes)
-            .map(|text| vec![Block::Text(files.resolve(text, true))])
-            .unwrap_or_default(),
+        _ => as_str(notes).map_or_default(|text| vec![Block::Text(files.resolve(text, true))]),
     };
     if !files.included.get() {
         return blocks;
@@ -266,13 +264,7 @@ fn build_entry_markdown_with(entry: &Entry, read: &dyn Fn(&Path) -> io::Result<S
     };
     let mut blocks = head_blocks(entry);
     if has_notes(entry.notes.as_ref()) {
-        blocks.extend(
-            entry
-                .notes
-                .as_ref()
-                .map(|notes| notes_blocks(notes, &files))
-                .unwrap_or_default(),
-        );
+        blocks.extend(entry.notes.as_ref().map_or_default(|notes| notes_blocks(notes, &files)));
     }
     blocks.extend(tail_blocks(entry));
     join(&blocks)

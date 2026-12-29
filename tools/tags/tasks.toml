@@ -96,8 +96,8 @@ description = "Fill the tag-images folder from docs/tags.images.toml, Simple Ico
 usage = 'flag "--write" help="write the images instead of printing the plan"'
 run = '''
 #!/usr/bin/env bun
-import * as simpleIcons from 'simple-icons@15.0.0'
-import * as lucide from 'lucide-static@0.469.0'
+import * as simpleIcons from 'simple-icons@16.42.0'
+import * as lucide from 'lucide-static@1.96.0'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 // mise runs an inline script from a temporary file, so the module is imported from the project root.
@@ -116,7 +116,7 @@ const brands = new Map(Object.values(simpleIcons).filter((i) => i?.slug).map((i)
 // A logo keeps its brand colour (kbx draws a coloured image as it is), unless the colour is too dark to read on kbx's
 // window: then it stays a shape, which kbx draws in its muted text colour.
 const { contrast } = await import(`${process.cwd()}/tools/design/color.ts`)
-const window = JSON.parse(readFileSync('tools/design/palettes.json', 'utf8')).find((p) => p.chosen).roles.window
+const window = Bun.YAML.parse(readFileSync('crates/kbx-app/assets/themes/kbx.yaml', 'utf8')).kbx.window
 const logo = ({ svg, hex }) => (contrast(`#${hex}`, window) >= 3 ? svg.replace('<svg ', `<svg fill="#${hex}" `) : svg)
 // Lucide exports PascalCase names; its icon names are kebab-case, digits split off (Gamepad2 → gamepad-2, Grid3x3 → grid-3x3).
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/(?<!\d)([a-zA-Z])(\d)/g, '$1-$2').toLowerCase()

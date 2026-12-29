@@ -69,11 +69,7 @@ impl SearchView {
     }
 
     fn actions_caps(&self) -> String {
-        self.catalog.actions["actions"]
-            .keys
-            .as_deref()
-            .map(caps)
-            .unwrap_or_default()
+        self.catalog.actions["actions"].keys.as_deref().map_or_default(caps)
     }
 
     /// The trailing ⌘K item's label: Close while the action panel is open, which ⌘K closes; Actions elsewhere,
@@ -100,11 +96,7 @@ impl SearchView {
         let left: AnyElement = if let Some(row) = report_row {
             let colors = &design().colors;
             let (icon, tint) = crate::report_list::kind_tile(row.kind, colors);
-            let copy_caps = self.catalog.actions["copy-path"]
-                .keys
-                .as_deref()
-                .map(caps)
-                .unwrap_or_default();
+            let copy_caps = self.catalog.actions["copy-path"].keys.as_deref().map_or_default(caps);
             entry_status(tile(icon, tint, TileSize::Small), row.path.clone(), copy_caps).into_any_element()
         } else if let Some(entry) = selected.filter(|_| names_entry) {
             let colors = &design().colors;
@@ -112,11 +104,7 @@ impl SearchView {
             let (icon, tint) = kind.map_or(("file-text", colors.faint), |kind| {
                 (kind.icon.as_str(), colors.named(&kind.tint).unwrap_or(colors.faint))
             });
-            let copy_caps = self.catalog.actions["copy-path"]
-                .keys
-                .as_deref()
-                .map(caps)
-                .unwrap_or_default();
+            let copy_caps = self.catalog.actions["copy-path"].keys.as_deref().map_or_default(caps);
             entry_status(
                 tile(icon, tint, TileSize::Small),
                 entry.source_rel_path.clone(),

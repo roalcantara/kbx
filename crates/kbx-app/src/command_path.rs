@@ -37,8 +37,7 @@ pub fn find_command(name: &str, path_var: Option<&OsStr>, home: &Path) -> PathBu
 /// `PATH`'s folders, then [`INSTALL_DIRS`].
 fn search_dirs(path_var: Option<&OsStr>, home: &Path) -> Vec<PathBuf> {
     path_var
-        .map(|path| std::env::split_paths(path).collect::<Vec<_>>())
-        .unwrap_or_default()
+        .map_or_default(|path| std::env::split_paths(path).collect::<Vec<_>>())
         .into_iter()
         .chain(INSTALL_DIRS.iter().map(|dir| expand_home(dir, home)))
         .collect()

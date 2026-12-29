@@ -143,7 +143,9 @@ impl RenderOnce for Row {
                                     .w(pt(size.bar_width))
                                     .rounded_full()
                                     .bg(if self.idle { colors.faint } else { colors.mauve })
-                                    .when(!self.idle, |bar| bar.shadow(glow(colors.mauve, size.glow, size.glow_alpha))),
+                                    .when(!self.idle, |bar| {
+                                        bar.shadow(glow(colors.mauve, size.glow, size.glow_alpha))
+                                    }),
                             )
                         } else {
                             row.hover(|style| style.bg(colors.hover))
@@ -161,7 +163,9 @@ impl RenderOnce for Row {
                                     .text_role(&d.typography.roles.title)
                                     .text_color(colors.text)
                                     .when(mono, |title| {
-                                        title.font_family(d.typography.mono.clone()).font_features(no_ligatures())
+                                        title
+                                            .font_family(d.typography.mono.clone())
+                                            .font_features(no_ligatures())
                                     })
                                     .child(self.title),
                             )
