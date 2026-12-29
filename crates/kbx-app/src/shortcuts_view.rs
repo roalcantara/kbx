@@ -538,7 +538,7 @@ impl ShortcutsView {
             if self.icons_requested.contains(bundle) {
                 continue;
             }
-            if icons_dir.join(format!("{bundle}.png")).is_file() {
+            if mac::is_valid_cached_icon(&icons_dir.join(format!("{bundle}.png"))) {
                 continue;
             }
             self.icons_requested.insert(bundle.clone());
@@ -601,7 +601,7 @@ impl ShortcutsView {
             .bundles
             .get(app)
             .map(|bundle| self.config.icons_dir().join(format!("{bundle}.png")))
-            .filter(|path| path.is_file());
+            .filter(|path| mac::is_valid_cached_icon(path));
         AppIcon::resolve(cached, glyph)
     }
 

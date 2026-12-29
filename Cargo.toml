@@ -35,7 +35,11 @@ gpui-kit = { version = "=1.2.0", features = [
 indexmap = "2"
 kbx-domain = { path = "crates/kbx-domain" }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "NSBitmapImageRep",
+  "NSColorSpace",
+  "NSGraphics",
   "NSImage",
+  "NSImageRep",
   "NSRunningApplication",
   "NSWorkspace",
 ] }

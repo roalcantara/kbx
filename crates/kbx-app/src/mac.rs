@@ -6,7 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
+use objc2_app_kit::{
+    NSApplicationActivationPolicy, NSBitmapImageRep, NSColorRenderingIntent, NSColorSpace, NSImage,
+    NSRunningApplication, NSWorkspace,
+};
 use objc2_foundation::NSString;
 
 /// One running macOS application.
@@ -85,7 +88,7 @@ pub fn icon(bundle: &str, dir: &Path) -> Option<PathBuf> {
         return None;
     }
     let dest = dir.join(format!("{bundle}.png"));
-    if dest.is_file() {
+    if is_valid_cached_icon(&dest) {
         return Some(dest);
     }
 
@@ -94,7 +97,7 @@ pub fn icon(bundle: &str, dir: &Path) -> Option<PathBuf> {
     let url = workspace.URLForApplicationWithBundleIdentifier(&bundle_id)?;
     let app_path = url.path()?;
     let image = workspace.iconForFile(&app_path);
-    let tiff = image.TIFFRepresentation()?.to_vec();
+    let tiff = srgb_tiff(&image)?;
 
     fs::create_dir_all(dir).ok()?;
     let stamp = temp_stamp();
@@ -122,6 +125,52 @@ pub fn icon(bundle: &str, dir: &Path) -> Option<PathBuf> {
         return dest.is_file().then_some(dest);
     }
     Some(dest)
+}
+
+/// Converts `image` to a single-representation integer sRGB TIFF: macOS icons can contain
+/// 32 representations up to 2048 px in 16-bit floating-point format, which `sips` turns into
+/// corrupted 16-bit border noise unless flattened to one integer sRGB bitmap first.
+fn srgb_tiff(image: &NSImage) -> Option<Vec<u8>> {
+    let reps = image.representations();
+    let best = reps
+        .iter()
+        .find(|rep| rep.pixelsWide() == 128)
+        .or_else(|| reps.iter().find(|rep| rep.pixelsWide() == 64));
+    if let Some(best) = best {
+        for rep in &reps {
+            if !std::ptr::eq(
+                std::ptr::from_ref::<objc2_app_kit::NSImageRep>(&*rep),
+                std::ptr::from_ref::<objc2_app_kit::NSImageRep>(&*best),
+            ) {
+                image.removeRepresentation(&rep);
+            }
+        }
+        image.setSize(best.size());
+    }
+    let raw = image.TIFFRepresentation()?;
+    let bitmap = NSBitmapImageRep::imageRepWithData(&raw)?;
+    let srgb = bitmap
+        .bitmapImageRepByConvertingToColorSpace_renderingIntent(
+            &NSColorSpace::sRGBColorSpace(),
+            NSColorRenderingIntent::Default,
+        )
+        .unwrap_or(bitmap);
+    Some(srgb.TIFFRepresentation()?.to_vec())
+}
+
+/// Whether `path` exists on disk and is not a corrupted 16-bit PNG from an earlier build.
+#[must_use]
+pub fn is_valid_cached_icon(path: &Path) -> bool {
+    path.is_file() && !is_16bit_png(path)
+}
+
+/// True when `path` is a valid PNG whose IHDR chunk declares 16-bit samples (broken icons cached
+/// before sRGB flattening).
+fn is_16bit_png(path: &Path) -> bool {
+    let Ok(bytes) = fs::read(path) else {
+        return false;
+    };
+    bytes.len() > 24 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes[24] == 16
 }
 
 fn running_app(app: &NSRunningApplication) -> Option<RunningApp> {
@@ -175,5 +224,15 @@ mod tests {
         let result = icon("com.example.cached", dir.path());
         assert_eq!(result, Some(cached.clone()));
         assert_eq!(fs::read(&cached).unwrap(), sentinel);
+    }
+
+    #[test]
+    fn renders_finder_icon_as_8bit_rgba_png() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = icon("com.apple.finder", dir.path()).expect("Finder is installed on macOS");
+        let bytes = fs::read(&path).unwrap();
+        assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(bytes[24], 8, "PNG bit depth must be 8-bit, not corrupted 16-bit");
+        assert_eq!(bytes[25], 6, "PNG color type must be RGBA");
     }
 }
