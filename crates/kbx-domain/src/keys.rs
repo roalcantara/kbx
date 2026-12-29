@@ -234,6 +234,42 @@ impl Keys {
     pub fn parts(&self) -> Vec<Vec<String>> {
         self.0.iter().map(Chord::parts).collect()
     }
+
+    /// Human-readable symbol string for display and Markdown export (e.g. `"⌃ ⌥ N"`).
+    #[must_use]
+    pub fn pretty(&self) -> String {
+        self.parts()
+            .into_iter()
+            .flat_map(|chord| chord.into_iter().map(|part| cap_label(&part)))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+/// Formats one canonical key or modifier part into its macOS cap label.
+#[must_use]
+pub fn cap_label(part: &str) -> String {
+    match part {
+        "fn" => "fn".to_string(),
+        "ctrl" => "⌃".to_string(),
+        "opt" => "⌥".to_string(),
+        "shift" => "⇧".to_string(),
+        "cmd" => "⌘".to_string(),
+        "left" => "←".to_string(),
+        "right" => "→".to_string(),
+        "up" => "↑".to_string(),
+        "down" => "↓".to_string(),
+        "enter" => "↵".to_string(),
+        "tab" => "⇥".to_string(),
+        "delete" => "⌫".to_string(),
+        "forwarddelete" => "⌦".to_string(),
+        "space" => "␣".to_string(),
+        "escape" => "esc".to_string(),
+        "1-0" => "1–0".to_string(),
+        other if other.len() == 1 => other.to_ascii_uppercase(),
+        other if other.starts_with('f') && other[1..].bytes().all(|b| b.is_ascii_digit()) => other.to_ascii_uppercase(),
+        other => other.to_string(),
+    }
 }
 
 impl fmt::Display for Keys {

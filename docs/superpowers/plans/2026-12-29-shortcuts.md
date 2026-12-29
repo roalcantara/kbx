@@ -370,7 +370,7 @@ impl Plan {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `survives_a_restart`: set, save, load gives the same moves.
   - `sets_a_damaged_plan_aside`: a file holding `{oops` loads as empty with a message, and `plan.json.bad` holds `{oops`; a missing file loads as empty without one.
   - `an_applied_move_leaves_the_plan`: after `settle` with the shortcut now on `to`, it is gone; with the shortcut absent it stays and `missing` returns it.
@@ -381,10 +381,10 @@ impl Plan {
 assert_eq!(list, "# Shortcut changes\n\n- Ghostty: New Window\n  ⌃ ⌥ N → ⌃ ⌥ M\n  Change in: ~/.config/ghostty/config\n");
 ```
 
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-domain plan::`. Expected: does not compile.
-- [ ] **Step 3: Implement.** A move matches by app, name and `from`. "Change in" is the shortcut's `change`, else `contexts.change[app]`, else `defined_in`, else `System Settings › Keyboard › Keyboard Shortcuts… › App Shortcuts`; a missing move's line ends with ` (Not found)`.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat(domain): Keep a plan of moves`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-domain plan::`. Expected: does not compile.
+- [x] **Step 3: Implement.** A move matches by app, name and `from`. "Change in" is the shortcut's `change`, else `contexts.change[app]`, else `defined_in`, else `System Settings › Keyboard › Keyboard Shortcuts… › App Shortcuts`; a missing move's line ends with ` (Not found)`.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat(domain): Keep a plan of moves`.
 
 ### Task 6: Clashes and free keys
 
