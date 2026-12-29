@@ -503,23 +503,30 @@ pub struct SplitSize {
     )]
     pub details: f32,
 }
-points!(
-    /// The shortcuts list's sizes.
+/// The shortcuts list's sizes.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShortcutsSize {
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by shortcut_row in Task 11"))]
+    pub row: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
+    pub heading: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
+    pub heading_gap_top: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
+    pub heading_gap_bottom: f32,
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "read by shortcut components and view in Tasks 10-11")
+        expect(dead_code, reason = "read by shortcuts_view group label in Task 11")
     )]
-    ShortcutsSize {
-        row,
-        heading,
-        heading_gap_top,
-        heading_gap_bottom,
-        group,
-        app_icon,
-        status_icon,
-        chevron
-    }
-);
+    pub group: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
+    pub app_icon: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by status_icon in Task 11"))]
+    pub status_icon: f32,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
+    pub chevron: f32,
+}
 points!(
     /// The empty view's sizes.
     EmptySize {

@@ -34,6 +34,17 @@ gpui-kit = { version = "=1.2.0", features = [
 ] }
 indexmap = "2"
 kbx-domain = { path = "crates/kbx-domain" }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "NSImage",
+  "NSRunningApplication",
+  "NSWorkspace",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "NSArray",
+  "NSData",
+  "NSString",
+  "NSURL",
+] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 saphyr = "0.5"
 serde = { version = "1", features = ["derive"] }

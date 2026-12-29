@@ -273,6 +273,18 @@ pub struct Messages {
     pub config_colors_ignored: String,
     pub config_unknown_ignored: String,
     pub config_editor_ignored: String,
+    pub status_clashes_here: String,
+    pub status_clashes_elsewhere: String,
+    pub status_may_clash: String,
+    pub status_planned: String,
+    pub status_clashes_here_meaning: String,
+    pub status_clashes_elsewhere_meaning: String,
+    pub status_may_clash_meaning: String,
+    pub status_planned_meaning: String,
+    pub status_tooltip: String,
+    pub status_count_tooltip: String,
+    pub presence_in_front: String,
+    pub presence_active_now: String,
 }
 /// The catalog.
 #[derive(Debug, Clone, PartialEq, Deserialize)]

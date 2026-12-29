@@ -580,12 +580,12 @@ pub fn cap_runs(keys: &Keys, query: &Query) -> Vec<Vec<(String, bool)>>;   // ea
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `caps_follow_macos_order_and_light_matches` (`shift+cmd+k` searched with `cmd` gives `⇧`, `⌘` lit, `K`); `every_status_has_its_own_icon` (four different names, all bundled); `finds_apps_in_a_folder` (a temporary folder with `Notes.app` gives `notes`; a missing folder gives nothing); `an_unknown_bundle_has_no_icon`; `a_cached_icon_is_not_drawn_again` (an existing file is returned unchanged).
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-app mac:: ui::`. Expected: does not compile.
-- [ ] **Step 3: Implement `mac.rs`** with `NSWorkspace`'s safe calls. An icon is `iconForFile` → TIFF → `/usr/bin/sips -s format png -Z 64` → `<dir>/<bundle>.png`. The folders are `/Applications`, `/System/Applications`, `/System/Applications/Utilities` and `~/Applications`.
-- [ ] **Step 4: Implement the components** as page 22 draws them. The row: name, detail in `faint`, status icons with tooltips, caps with matched keys in mauve, old keys struck through before planned ones, a fill without a bar when selected, and a tooltip with the full name only when it is cut off. Status icons: `triangle-alert` red, `layers` peach, `circle-question-mark` yellow (the bundled set's name for the spec's `circle-help`), `pencil` mauve. The words come from the catalog: `Clashes Here`, `Clashes in Another App`, `May Clash`, `Planned`; each tooltip is that status's meaning in the spec's table.
-- [ ] **Step 5: Run the tests**: PASS. Run the gate.
-- [ ] **Step 6: Commit** `feat: Draw shortcut rows and app headings`.
+- [x] **Step 1: Write the failing tests:** `caps_follow_macos_order_and_light_matches` (`shift+cmd+k` searched with `cmd` gives `⇧`, `⌘` lit, `K`); `every_status_has_its_own_icon` (four different names, all bundled); `finds_apps_in_a_folder` (a temporary folder with `Notes.app` gives `notes`; a missing folder gives nothing); `an_unknown_bundle_has_no_icon`; `a_cached_icon_is_not_drawn_again` (an existing file is returned unchanged).
+- [x] **Step 2: Run** `cargo nextest run -p kbx-app mac:: ui::`. Expected: does not compile.
+- [x] **Step 3: Implement `mac.rs`** with `NSWorkspace`'s safe calls. An icon is `iconForFile` → TIFF → `/usr/bin/sips -s format png -Z 64` → `<dir>/<bundle>.png`. The folders are `/Applications`, `/System/Applications`, `/System/Applications/Utilities` and `~/Applications`.
+- [x] **Step 4: Implement the components** as page 22 draws them. The row: name, detail in `faint`, status icons with tooltips, caps with matched keys in mauve, old keys struck through before planned ones, a fill without a bar when selected, and a tooltip with the full name only when it is cut off. Status icons: `triangle-alert` red, `layers` peach, `circle-question-mark` yellow (the bundled set's name for the spec's `circle-help`), `pencil` mauve. The words come from the catalog: `Clashes Here`, `Clashes in Another App`, `May Clash`, `Planned`; each tooltip is that status's meaning in the spec's table.
+- [x] **Step 5: Run the tests**: PASS. Run the gate.
+- [x] **Step 6: Commit** `feat: Draw shortcut rows and app headings`.
 
 ### Task 11: The view, on cached shortcuts
 

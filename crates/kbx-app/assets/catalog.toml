@@ -277,6 +277,20 @@ config_editor_ignored = "Ignored `editor` in {file}: {error}"
 back_search = "Search"
 back_refresh = "Refresh"
 
+# Shortcuts statuses and app presence.
+status_clashes_here = "Clashes Here"
+status_clashes_elsewhere = "Clashes in Another App"
+status_may_clash = "May Clash"
+status_planned = "Planned"
+status_clashes_here_meaning = "Shares its keys with a shortcut active at the same time, now"
+status_clashes_elsewhere_meaning = "Shares its keys with a shortcut active at the same time, only while another app is in front"
+status_may_clash_meaning = "It depends on something kbx cannot see, such as the focused panel"
+status_planned_meaning = "A move is in the plan"
+status_tooltip = "{label}: {meaning}"
+status_count_tooltip = "{count} · {label}: {meaning}"
+presence_in_front = "In Front"
+presence_active_now = "Active Now"
+
 [contexts]
 everywhere = ["fn layer", "macOS", "Raycast"]
 inside = ["zsh", "neovim"]
