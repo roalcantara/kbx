@@ -323,8 +323,8 @@ points!(
     }
 );
 points!(
-    /// A row's sizes; `key_slot` holds `↵` or `⌘ n` at one width.
-    RowSize { glow_alpha }
+    /// A row's values: the opacity of the caps a planned move strikes.
+    RowSize { struck_alpha }
 );
 points!(
     /// A keycap's sizes: one key's cap, and a word key's (`esc`).

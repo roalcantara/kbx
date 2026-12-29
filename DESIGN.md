@@ -44,7 +44,7 @@ spacing:
 components:
   window: { width: 860, height: 520 }
   header: { height: 56, icon: 20, pill_icon: 15, pill_max_width: 220, pill_min_width: 160 }
-  row: { glow_alpha: 0.6 }
+  row: { struck_alpha: 0.6 }
   keycap: { height: 20, width: 20, word_width: 28 }
   tile: { small_icon: 13, mini: 18, mini_icon: 12, alpha: 0.15 }
   panel: { width: 220, filter_width: 230, row: 28, search: 36, crumb: 26, max_height: 300, chevron: 14, search_icon: 16, crumb_icon: 12, check: 14, swatch: 8 }
@@ -58,10 +58,10 @@ components:
 
 # Design system
 
-How kbx looks. The owner's Stitch screens are the reference, settled screen by screen into the **approved pages**
-([docs/guides/design/](docs/guides/design/README.md)), which are the visual contract: where this text and a page
-differ, the page wins and this text is fixed. [PRODUCT.md](PRODUCT.md) says what kbx is for; Raycast is the reference
-for behaviour. Read this file before any UI change.
+How kbx looks. The **approved pages** ([docs/guides/design/](docs/guides/design/README.md)) are the visual contract:
+where this text and a page differ, the page wins and this text is fixed. Page 22 is the shortcuts panel; 01, 02, 03, 18
+and 19 show the look it keeps, on the old knowledge base. [PRODUCT.md](PRODUCT.md) says what kbx is for; Raycast is the
+reference for behaviour. Read this file before any UI change.
 
 Every value lives in one place:
 
@@ -69,47 +69,45 @@ Every value lives in one place:
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | Type, radii, spacing, sizes            | This file's front matter (the design tokens)                                                                       | the app (`ui/design.rs`)                                         |
 | Colours                                | Theme files: [`crates/kbx-app/assets/themes/`](crates/kbx-app/assets/themes/), seeded into `~/.config/kbx/themes/` | the app (`theme.rs`); the front matter names the default, `kbx`  |
-| Entry types, actions, keys, words      | [`crates/kbx-app/assets/catalog.toml`](crates/kbx-app/assets/catalog.toml)                                         | the app (`catalog.rs`); `~/.config/kbx/config.toml` overrides it |
+| Actions, keys, words, app icons        | [`crates/kbx-app/assets/catalog.toml`](crates/kbx-app/assets/catalog.toml)                                         | the app (`catalog.rs`); `~/.config/kbx/config.toml` overrides it |
 | GPUI Kit's theme                       | Built from the active theme by `theme::gpui`                                                                       | GPUI Kit's own components                                        |
 | What reaches what when a value changes | [`tools/design/CHANGE-MAP.md`](tools/design/CHANGE-MAP.md)                                                         | whoever changes a value                                          |
 
 `theme::legibility` checks every shipped theme's contrast in a test; `mise run design:validate` scores the comparison
-palettes; `mise run design:shots` captures the app on the showcase corpus for comparison with the approved pages.
+palettes; `mise run design:shots` captures the app on the sample shortcuts for comparison with page 22.
 
 ## 1. Visual Theme & Atmosphere
 
 A calm, dark launcher in Catppuccin Macchiato: a navy panel with 14 pt corners floating over the desktop, flat
-surfaces close in tone, hairlines only under the header and above the footer. Hierarchy comes from type weight, a
-selected row's fill and its mauve bar, never from boxes. Colour is reserved for meaning: an entry's type (its tile),
-a tag's identity (its icon), and state (the status dot). Always dark: kbx has one approved palette.
+surfaces close in tone, hairlines only under the header and above the footer. Hierarchy comes from the apps' heading
+bands, type weight and the selected row's fill, never from boxes. Colour is reserved for meaning: a status, the keys that
+match the search, and the footer's dot. Always dark.
 
 ## 2. Color Palette & Roles
 
 The roles, by name. Their values come from the active theme (below); kbx's are kbx's own:
 
-| Role       | Job                                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `window`   | The panel                                                                                                                                                                       |
-| `mantle`   | Live chips and keycaps; popovers; command cards and the link hero                                                                                                               |
-| `crust`    | The notice                                                                                                                                                                      |
-| `selected` | The selected row and panel row; popover and card borders                                                                                                                        |
-| `hover`    | A hovered row                                                                                                                                                                   |
-| `badge`    | Rest chips; the filter pill; keycaps on the darker popover and notice surfaces                                                                                                  |
-| `code`     | Code blocks in the notes                                                                                                                                                        |
-| `edge`     | Hairlines (faint at 10 %)                                                                                                                                                       |
-| `ring`     | The panel's 1 pt outline (text at 8 %)                                                                                                                                          |
-| `text`     | Titles, the query, values                                                                                                                                                       |
-| `muted`    | Descriptions, labels, live chip text, keycap text                                                                                                                               |
-| `faint`    | Tertiary text: placeholders, counts, section labels, URLs, rest link chips; icons in the header                                                                                 |
-| accents    | `mauve` (selection bar, caret, Cheat Sheets), `blue` (Bookmarks, links), `green` (Commands, ready), `pink` (Tasks), `peach`, `yellow` (Skills), `red` (the quote bar, failures) |
+| Role       | Job                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `window`   | The panel                                                                                                                                                                    |
+| `mantle`   | Keycaps; popovers                                                                                                                                                            |
+| `crust`    | A darker layer the themes define; no surface uses it                                                                                                                         |
+| `selected` | The selected row, heading and panel row; popover borders                                                                                                                     |
+| `hover`    | A hovered row or heading                                                                                                                                                     |
+| `badge`    | The heading bands; the filter pill; keycaps on the darker popover and notice surfaces                                                                                        |
+| `code`     | GPUI Kit's muted and editor backgrounds                                                                                                                                      |
+| `edge`     | Hairlines (faint at 10 %)                                                                                                                                                    |
+| `ring`     | The panel's 1 pt outline (text at 8 %)                                                                                                                                       |
+| `text`     | Names, the query, values                                                                                                                                                     |
+| `muted`    | Descriptions, labels, keycap text                                                                                                                                            |
+| `faint`    | Tertiary text: placeholders, counts, group labels, a row's detail; icons in the header                                                                                       |
+| accents    | `red` (Clashes Here), `peach` (Clashes in Another App), `yellow` (May Clash), `mauve` (Planned, matched keys, caret), `green` (free, ready), `blue` (an app without an icon) |
 
-- **Type tiles:** a type's accent at 15 % behind its icon in the accent (24 pt in rows, 20 in the footer and the pane
-  header, 18 in the filter). The type → accent pairs are the catalog's (`tint`).
-- **Tags:** a tag with an image in the tag-images folder is an icon chip, the image tinted in the tag's accent (the
-  Raycast hash of its lowercased name over blue, peach, green, mauve, pink, yellow, red); any other tag is a grey
-  `#tag` pill. Colour is never the only cue: pills carry the name, icon chips a tooltip.
-- **Chip state** (D3): _live_ (mantle, muted text) on every keycap and on the selected row's chips; _rest_ (badge)
-  elsewhere, tag text muted, the link count faint.
+- **Statuses** each have their own icon, never a colour alone, and a tooltip with the name and what it means:
+  `triangle-alert` Clashes Here, `layers` Clashes in Another App, `circle-question-mark` May Clash, `pencil` Planned.
+  The headings, the rows, the details and the filter use the same four.
+- **App icons:** an app's own icon; zsh, neovim, the `fn` layer, macOS and Raycast have the catalog's Lucide icon on a
+  mauve tile. An app without an icon gets a blue tile.
 
 **Themes**: the colours come from a theme file, a base24 (or base16) scheme in
 `~/.config/kbx/themes/`, where kbx seeds its eight (kbx, Neon Dusk, Archwave, Azure Glow, Aetheria, Monokai,
@@ -117,92 +115,77 @@ Sapphire, Nagai Poolside; page 19) and never overwrites one. kbx maps a scheme o
 meaning (base00 window, base01 badge, base02 selected, base03 faint, base04 muted, base05 text, base10 and base11 the
 darker layers, base08–base0E the accents, base0E the main accent `mauve`); a file's `kbx:` section pins any role
 exactly. config.toml names the theme (`theme = "neon-dusk"`, kbx without one) and may override single roles in
-`[colors]`. More… → Theme… lists the files and previews each as the selection moves; ↵ keeps and saves one, Esc
+`[colors]`. ⌘K → Theme… lists the files and previews each as the selection moves; ↵ keeps and saves one, Esc
 restores the one in use. A theme below the legibility rules still loads, with a notice saying why.
 
 ## 3. Typography Rules
 
-Inter for the interface and keycaps, JetBrains Mono for commands, code, counts and URLs; both bundled
-(`crates/kbx-app/assets/fonts`), ligatures off wherever mono text is drawn, so what you read is what you copy. Small,
-dense type: titles 13 medium, descriptions 12, labels 12 medium, the footer 11, section labels 10 semibold uppercase;
-the query 15; the pane's heading 15 semibold; the quote 14 italic. Command titles are mono (the catalog's
-`mono_title`). The type roles are the front matter's `typography.roles`.
+Inter for the interface and keycaps, JetBrains Mono for counts; both bundled (`crates/kbx-app/assets/fonts`), ligatures
+off wherever mono text is drawn. Small, dense type: names 13 medium, details and descriptions 12, labels 12 medium, the
+footer 11, group labels 10 semibold uppercase; the query 15; the pane's heading 15 semibold. The type roles are the front
+matter's `typography.roles`.
 
 **Spacing** follows the GPUI Kit Design Guides' ramp, `spacing.scale`: 2 · 4 · 8 · 12 · 16 · 24 · 32. A gap is chosen
 by what it separates: parts of one control 4, related controls 8 (a label and its keys), one content group 12,
 separate groups 16 (footer items), sections 24, region boundaries 32; the keys of one shortcut sit 2 apart. The window
-has one content edge, `content_inset()` = the list's padding 8 + a row's 12 = 20: the header, rows, footer, panes and
-notice all start and end on it, so the filter pill, the rows' keys and the footer's keys line up. A control with its own fill (a
-selected row, the filter pill) lets the fill reach into the margin by its padding; its contents stay on the edge. The action panel,
-a separate surface, has its own 12 (4 + 8). A test fails on any spacing value off the ramp, except two composite
-clearances (the command card's room for its copy button, 40; the notice above the footer, 48).
+has one content edge, `content_inset()` = the list's padding 8 + a row's 12 = 20: the header, rows, footer, pane and
+notice all start and end on it, so the filter pill, the rows' keys and the footer's keys line up. A control with its own
+fill (a selected row, the filter pill) lets the fill reach into the margin by its padding; its contents stay on the edge.
+The action panel, a separate surface, has its own 12 (4 + 8). A test fails on any spacing value off the ramp, except the
+notice's clearance above the footer, 48.
 
 ## 4. Component Stylings
 
 Each component is one file in `crates/kbx-app/src/ui/`, and matches a part of an approved page:
 
-- **Keycap** (`keycap.rs`): one 20 × 20 cap per key, 2 apart (`⌘` `K`, `⇧` `⌘` `,`); a word key
-  (`esc`) 28 wide; Inter 10 / 400; live or rest.
-- **Chip** (`chip.rs`; 01-list, 01-chips): 20 tall, 4 pt corners: tag pills, tag icon chips, task chips; live or rest. The `↗ n`
-  link count is a round pill with a faint outline and no fill, never a key's shape.
-- **Tile** (`tile.rs`; 01-list): the tinted type tile, or a bookmark's favicon with the tile as its fallback.
-- **Row** (`row.rs`; 01-list): 56 tall, 4 apart, 6 pt corners; tile, title over description, tags, link pill, then a
-  fixed key slot (`↵` selected, `⌘ 1`…`⌘ 9` the first nine rows, empty after); the selected row on `selected` with a 2.5 pt mauve bar and its glow.
-- **Header** (`header.rs`; 01-list, 07-filter): 56 tall, a hairline under it; the magnifier on the list, `‹` and where
-  back goes elsewhere (Navigation); the query at 15; the filter pill (sliders, the filter's name, `⌘ P`),
-  never narrower than `pill_min_width`.
-- **Footer** (`footer.rs`; 01-list, 04-entry-template): 40 tall, a hairline over it; left the status line on the
-  list (`● Ready • N results`) or, with a pane or the detail screen, the entry's tile, file and `⌥⌘C`; right the
-  screen's ↵ and ⌘↵ keys and _Actions ⌘K_ (never ⇧⌘↵, which the action panel lists), 16 apart, each label 8 from its
-  keys; counts in tabular digits.
-- **Action panel** (`action_panel.rs`; 02-actions, 07-filter): mantle, 14 pt corners, 220 wide (the filter 230),
-  28 pt rows, search at the bottom, sections by a hairline, a `‹` header on submenus; rows take the hover fill;
-  the footer shows _Run ↵ · Back esc · Close ⌘K_ while it is open.
-- **Empty view** (`empty_view.rs`; 03-empty, 11-14-refresh): one 56 pt icon, a 15 pt title, a sentence; the query in
-  mauve mono.
-- **Report pane** (`report_pane.rs`; 12-report-pane): the row's tile, path in mono and status chip; the error as the
-  red-bar quote, skipped entries and warnings in a yellow one; the lines around an error on mantle, the failing line
-  with a red bar and tint; skipped keys as a list; facts as label and value (`Location`, `File`, `Entries`, `Exit`,
-  `Stderr`, `Index`). The split and the detail screen draw it, as the entry view.
-- **Navigation** (`navigator.rs`, `ui/crumb.rs`; 20-navigation): screens are places on one stack, the list at the
-  bottom; ⌘K and the filter float over the top place and own the keys while open. Every list answers the same keys —
-  ↑↓ a row, ⌘↑↓ the first and last, Page Up/Down a page — and the detail screens scroll with them. On a split, ⇥ moves
-  the keys into the pane, which shows a 1 pt mauve bar on its left edge while the list's selection bar goes faint
-  (21-pane-focus); ⇥, ⇧⇥ or Esc give them back. Every place but the list shows `‹` and where back goes (the query in
-  mono, an entry's title, `Search`, `Refresh`) in the header, drawn by the same crumb as ⌘K's submenus. Esc and `‹` go
-  back one place, to it as it was left. A new screen is a new place.
-- **Entry view** (`entry_view.rs`; 04-entry-template, 05-detail-links): Header (icon, title, tags), Hero by type,
-  Quote (the description, red bar), Body (the notes, then the Links list); the same component in the split (34 %
-  list) and on the detail screen.
-- **Command card** (`command_card.rs`; 04-command-cards): mantle, a `selected` border, 10 pt corners; fmt-rs breaks
-  at operators, kbx wraps at spaces with a hanging indent; GPUI Kit's bash colours; a copy button in the corner.
+- **App heading** (`app_heading.rs`; 22-shortcuts): a 32 pt band with 6 pt corners on `badge`: a chevron, the app's
+  20 pt icon, its name, _In Front_ or _Active Now_, a total per status (zeros left out), the number of shortcuts. A click
+  collapses or expands it. The heading of the rows on screen stays at the top while they scroll.
+- **Shortcut row** (`shortcut_row.rs`; 22-shortcuts): one 36 pt line: the name, its group or description in `faint`,
+  status icons, key caps. The keys that match the search are mauve. A planned move strikes the old keys through and
+  shows the new ones after them. The selected row is a fill, without a bar. A tooltip gives the full name only when it is
+  cut off.
+- **Status icon** (`status_icon.rs`; 22-shortcuts): a 12 pt icon in its status's colour, with a count on a heading.
+- **Free Keys** (`shortcuts_view/list.rs`; 22-shortcuts): a band as an app's with a green check, then the free keys as
+  caps. Its tooltip says that they are free as far as kbx knows.
+- **Keycap** (`keycap.rs`; 18-keycaps): one 20 × 20 cap per key, 2 apart (`⌘` `K`, `⇧` `⌘` `.`); a word key
+  (`esc`) 28 wide; Inter 10 / 400.
+- **Header** (`header.rs`): 56 tall, a hairline under it; the magnifier; the query at 15; the filter pill (sliders, the
+  filter's name, `⌘ P`), never narrower than `pill_min_width`.
+- **Footer** (`footer.rs`): 40 tall, a hairline over it; left the status line (`● Ready • N results`); right the keys
+  that apply to the selected line, 16 apart, each label 8 from its keys; counts in tabular digits.
+- **Pane** (`shortcuts_view/details.rs`, `move_pane.rs`; 22-shortcuts): the right 36 %, a hairline on its left; the
+  name, app and keys, then sections with the same icons as the rows. A move shows the new keys, what uses them and
+  free keys to click.
+- **Action panel** (`action_panel.rs`; 02-actions, 22-shortcuts): mantle, 14 pt corners, 220 wide (the filter 230),
+  28 pt rows, search at the bottom, sections by a hairline, a `‹` header on the themes; rows take the hover fill.
+- **Empty view** (`empty_view.rs`; 03-empty): one 56 pt icon, a 15 pt title, a sentence.
 - **Notice** (`notice.rs`; 01-list): bottom right above the footer, _Copied to clipboard_ with a `⌘V` hint.
 
 ## 5. Layout Principles
 
-Compact 860 × 520, expanded to 85 % of the display (⇧⌘F), keeping its centre. The header and footer insets are
-24; the list is inset 8; rows inset their content 14 (10 in the split). The split gives the list 34 %. The pane
-pads 18 × 24 in the split and 22 × 32 on the detail screen, 12 between its slots. Search fields sit at the bottom of
-every panel (Raycast).
+One size, 860 × 520. The header, the list and the footer; the pane takes 36 % of the list's width when it is open. The
+search has the keyboard at all times but in the move pane, so typing always searches. Esc closes the first of: the move
+pane, the open panel, the details; then it hides kbx. Search fields of the panels sit at the bottom (Raycast).
 
 ## 6. Depth & Elevation
 
 Flat. Only three things float: the panel itself (the system's window shadow and a 1 pt ring), popovers (GPUI Kit's
-popover shadow) and the notice. The selected row's bar glows mauve; nothing else has a shadow.
+popover shadow) and the notice. The footer's dot glows; nothing else has a shadow.
 
 ## Adaptations
 
-Where kbx departs from the owner's Stitch screens or from Raycast, and why:
+Where kbx departs from Raycast or from its own earlier pages, and why:
 
-- **Back chevron instead of the magnifier** on the detail and refresh screens: kbx needs a way back (01-list, note 1).
-- **No `deploy/api` chip**: kbx entries have no field it could come from (01-list, note 4).
+- **Heading bands instead of small section labels:** with some 3,000 rows, an app must stand out while scrolling (owner,
+  2026-12-29).
+- **No bar on the selected row:** the band and the fill are enough (owner, 2026-12-29).
+- **Rows of 36 pt on one line** instead of 56 on two: more of them fit.
+- **One window size:** ⌘⇧F is gone in the first version (owner, 2026-12-29).
 - **Lucide icons** for Material ones: the set GPUI Kit ships.
-- **Type colours as the owner drew them**: Commands green, Cheat Sheets mauve, Bookmarks blue, Tasks pink.
-- **Four entry types** (D6): any other type is ignored by the app; the engine still indexes it.
-- **No metadata column** (D20): every attribute has a home (tile, quote, hero, header tags, footer file).
 - **Always dark** (D1).
 
 ## Evidence
 
-`tools/design/shots/` holds the app captured on the showcase corpus by `mise run design:shots`, one PNG per screen,
-compact and expanded; `tools/design/CHECKLISTS.md` records each screen's checklist against its approved page.
+`tools/design/shots/` holds the app captured on the sample shortcuts by `mise run design:shots`, one PNG per state;
+`tools/design/CHECKLISTS.md` records each state's checklist against page 22.

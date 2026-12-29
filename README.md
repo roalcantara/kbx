@@ -2,30 +2,28 @@
 
 ## Project Name and Description
 
-kbx is a macOS panel, opened from anywhere with ⌥K, that searches a personal knowledge base: bookmarks,
-cheat sheets, commands, tasks and agent skills kept in plain YAML files. Type a few letters, press Return, and the
-entry opens or is copied. It is written in Rust on [GPUI Kit](https://gpui-kit.com), indexes with SQLite FTS5, and
-is inspired by Raycast.
+kbx is a macOS panel, opened from anywhere with ⌥K, that shows every keyboard shortcut on the Mac: macOS's, each app's
+and your own. Search them by name or by keys, see which ones clash and which keys are free, and plan moves. It is
+written in Rust on [GPUI Kit](https://gpui-kit.com), and is inspired by Raycast.
 
-**Who it's for.** Keyboard-first developers on macOS who keep their own commands, cheat sheets, bookmarks, notes and
-tasks, and want them one keystroke away from any app instead of in a browser tab or a terminal history. I use it
-dozens of times a day over my own knowledge base; the repository ships a made-up sample corpus for tests and
-screenshots.
+**Who it's for.** Keyboard-first developers on macOS with more shortcuts than they can remember: a `fn` layer, a window
+manager, a terminal, a shell, an editor and every app's menus. kbx never changes a setting: it lists what to change, and
+where.
 
 ## Technology Stack
 
 - Rust 1.101 (edition 2024), Cargo workspace
 - GPUI Kit for the UI
-- SQLite with FTS5 through `rusqlite`
 - YAML through saphyr; JSON through serde_json
+- Keyclash for macOS's and the apps' shortcuts, run as a command
 - mise for tool versions and tasks; hk for git hooks and quality steps; Bun for the scripts in `tools/`
 
 ## Project Architecture
 
-| Crate / folder      | Role                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `crates/kbx-domain` | The engine: entries, source files, notes Markdown, the SQLite index and its queries. No UI. |
-| `crates/kbx-app`    | The GPUI Kit application: a resident panel opened by a global hotkey.                       |
+| Crate / folder      | Role                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `crates/kbx-domain` | The engine: shortcuts, the sources they are read from, clashes, free keys and the plan of moves. No UI. |
+| `crates/kbx-app`    | The GPUI Kit application: a resident panel opened by a global hotkey.                                   |
 
 `kbx-domain` never depends on a UI crate; the `domain-purity` hk step enforces it. See [CONTEXT.md](CONTEXT.md)
 for the domain vocabulary and [docs/adr](docs/adr) for the decisions.
@@ -40,37 +38,41 @@ mise run install # build kbx.app and copy it to ~/Applications
 open ~/Applications/kbx.app
 ```
 
-Then press **⌥K** anywhere to open the panel, and **⌘R** once to build the index from your sources.
+Then press **⌥K** anywhere to open the panel. kbx reads the shortcuts by itself; the front app's come first.
 
-| Key   | Does                                                 |
-| ----- | ---------------------------------------------------- |
-| type  | search titles, descriptions and notes                |
-| ↑ ↓   | move the selection; on an entry, scroll its notes    |
-| ⌘↑ ⌘↓ | on an entry, scroll its notes a page                 |
-| ↩     | show the entry; on the entry, run its main action    |
-| ⌘↩    | run the main action: open a bookmark, copy a command |
-| ⌘K    | all actions for the selected entry                   |
-| ⌘P    | filter by type and tag                               |
-| → ←   | show or hide the details pane (at the query's end)   |
-| ⌘R    | rebuild the index                                    |
-| ⌘⇧C   | copy a bookmark's URL                                |
-| ⌘O    | open the entry's source file                         |
-| ⌘⇧,   | open the preferences file                            |
-| ⌘⇧F   | switch between the compact and expanded window       |
-| Esc   | close a popover, go back, then hide the panel        |
-| ⌘Q    | quit kbx                                             |
+| Key      | Does                                                          |
+| -------- | ------------------------------------------------------------- |
+| type     | search names, apps, groups and keys: `new tab`, `cmd shift`   |
+| ↑ ↓      | move the selection; ⌘↑ ⌘↓ the ends, Page Up/Down a page       |
+| ↩        | show or hide a shortcut's details; expand a collapsed app     |
+| ⌘E       | plan new keys for the shortcut: press them, or type them      |
+| ⌘. / ⇧⌘. | collapse the shortcut's app / every app                       |
+| ⌘P       | filter by app or status (clashes, may clash, planned)         |
+| ⌘K       | all actions, and the themes                                   |
+| ⌘R       | read the shortcuts again                                      |
+| ⌘↩ / ⌘⌫  | with the Planned filter: copy the change list / remove a move |
+| Esc      | close what is open, then hide the panel                       |
+| ⌘Q       | quit kbx                                                      |
+
+Search only modifiers, such as `cmd shift`, and the free keys with them come first.
 
 kbx has no Dock icon: it lives behind ⌥K until you quit it. To start it at login, add `~/Applications/kbx.app` in
 System Settings › General › Login Items. If another app holds ⌥K, kbx says so when it opens.
 
-The sources are `~/.config/kodexb/sources` unless `~/.config/kbx/config.toml` says otherwise:
+**Where the shortcuts come from.** Each source is optional: one that is missing or fails is named in the footer, and the
+others still load.
 
-```toml
-sources_path = "~/Work/knowledge"
-tag_images_path = "~/.config/kbx/images" # <tag>.svg draws #tag
-```
+| Source     | Gives                                       | Setting in `~/.config/kbx/config.toml`                   |
+| ---------- | ------------------------------------------- | -------------------------------------------------------- |
+| Keyclash   | macOS and every app                         | `keyclash_command`                                       |
+| `fn` layer | your `fn` shortcuts                         | `hotkeys_path` (`~/.config/dots/hotkeys.json`)           |
+| Ghostty    | its shortcuts beyond its menus              | `ghostty_command`                                        |
+| neovim     | its global mappings that have a description | `nvim_command`                                           |
+| Notes      | zsh, Raycast, and names for the other apps  | `notes_path` (`~/.config/kodexb/sources/shortcuts.yaml`) |
 
-The index lives in `~/Library/Application Support/kbx/kbx.db`; ⌘R rebuilds it from the sources.
+`config.toml` also takes `theme`, `[colors]`, `editor` (`"zed {file}:{line}"`, for Open Where Defined) and any key of the
+[catalog](crates/kbx-app/assets/catalog.toml). kbx keeps its plan, its cache and the app icons in
+`~/Library/Application Support/kbx/`. A `kbx.db` there is left from versions before 1.0 and can be deleted.
 
 **Working on it.**
 
@@ -88,15 +90,15 @@ Gatekeeper refuses an ad hoc signature from another machine.
 Three folders at the root, each named by a widely used convention; the `root-layout` hk step fails on a fourth.
 
 ```text
-crates/                     Rust code: our crates, and patched third-party ones
-  kbx-domain/                  the engine; tests/fixtures/ holds the sample corpus and its expected outputs
-  kbx-app/                     the GPUI Kit app (assets/catalog.toml: entry types, actions, keys, words)
-  third-party/                patched external crates, outside the workspace (see its README)
+crates/                     Rust code
+  kbx-domain/                  the engine; tests/fixtures/ holds the sample shortcuts
+  kbx-app/                     the GPUI Kit app (assets/catalog.toml: actions, keys, words, contexts)
 docs/                       adr/, doctrine/, guides/
 tools/                      developer tooling
   graph/                      code graphs for agents: CRG, Gortex, Graphify (see its README)
-  design/                     the design kit: palettes, validation, theme, showcase corpus, screenshots
+  design/                     the design kit: palettes, validation, screenshots
   size/                       the release binary's size budget and its check
+  tags/                       tag tools for a folder of YAML notes, not used by kbx itself
   ast-grep/ icon/             lint rules, the app icon's source
 ```
 
@@ -112,27 +114,28 @@ tools/                      developer tooling
 
 ## Key Features
 
-- The kbx search experience — FTS search, filters, split pane, rendered notes with highlighted code, actions,
-  sync — as a native panel opened by ⌥K.
+- Every shortcut in one list, the front app's first, then what is active around it.
+- Search by name and by keys, in any order: `cmd+shift` is `shift cmd`.
+- Clashes judged by where each shortcut is active, each with who gets the keys.
+- Free keys for an app, and moves planned on them; the statuses update as if they were made.
+- A Markdown list of the changes, for you or an agent to apply.
 - Themes: base24 colour schemes, previewed as you move through them.
-- A catalog (`crates/kbx-app/assets/catalog.toml`) of entry types, actions, keys and words, overridable from
-  `~/.config/kbx/config.toml`.
 
 ## Development Workflow
 
-| Command                                               | Does                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `mise run setup`                                      | install everything                                                             |
-| `mise run graph setup`                                | initialize the code graphs for agents (CRG, Gortex, Graphify)                  |
-| `mise doctor project`                                 | verify toolchain, code graph health and secrets                                |
-| `mise run gate`                                       | all gates in order; `--fast` runs tests and clippy only                        |
-| `mise run package`                                    | build and sign `kbx.app`; `install` copies it to ~/Applications                |
-| `mise run show`                                       | (re)start kbx in the background with the panel showing, without ⌥K             |
-| `mise run tags:suggest` / `tags:apply` / `tags:check` | propose, apply and check tag merges in your sources (tag conventions doctrine) |
-| `mise run ci`                                         | what CI checks: the gate on macOS, `ci:lint` and `ci:test` elsewhere           |
-| `mise run release -- --dry-run --no-ci`               | preview the next release (`GITHUB_TOKEN=$(gh auth token)`)                     |
-| `hk check --all`                                      | every baseline step over the whole repository                                  |
-| `hk test`                                             | the tests of the hk steps themselves (needs the network)                       |
+| Command                                               | Does                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `mise run setup`                                      | install everything                                                               |
+| `mise run graph setup`                                | initialize the code graphs for agents (CRG, Gortex, Graphify)                    |
+| `mise doctor project`                                 | verify toolchain, code graph health and secrets                                  |
+| `mise run gate`                                       | all gates in order; `--fast` runs tests and clippy only                          |
+| `mise run package`                                    | build and sign `kbx.app`; `install` copies it to ~/Applications                  |
+| `mise run show`                                       | (re)start kbx in the background with the panel showing, without ⌥K               |
+| `mise run tags:suggest` / `tags:apply` / `tags:check` | propose, apply and check tag merges in a notes folder (tag conventions doctrine) |
+| `mise run ci`                                         | what CI checks: the gate on macOS, `ci:lint` and `ci:test` elsewhere             |
+| `mise run release -- --dry-run --no-ci`               | preview the next release (`GITHUB_TOKEN=$(gh auth token)`)                       |
+| `hk check --all`                                      | every baseline step over the whole repository                                    |
+| `hk test`                                             | the tests of the hk steps themselves (needs the network)                         |
 
 Commits follow Conventional Commits with a sentence-case subject; hk checks the message.
 
@@ -156,23 +159,16 @@ cargo nextest run --workspace # Rust tests
 bun test tools/               # the tested modules of the TS tools
 ```
 
-Golden tests run the engine over the sample corpus (`crates/kbx-domain/tests/fixtures/sample`) and compare it with
-the committed expected outputs in `sample-goldens`, byte for byte.
+The tests read made-up shortcuts (`crates/kbx-domain/tests/fixtures/shortcuts`), one file per source, in the shape each
+source really gives; the app's tests run them through fake commands. They never read the machine's own shortcuts.
 
 ## Contributing
 
 Every change passes `mise run gate`.
 
-**Roadmap.** The work ahead lives in [TODO.md](TODO.md), pending tasks after the done ones. The next steps:
-
-- **Daily use:** paste an entry straight into the app it was opened from; run a command entry in the terminal;
-  frecency sorting; search by keywords and tags.
-- **Notes:** render fenced code with line numbers and copy; fix bold text in the notes body.
-- **Adoption** ([ADR 0008](docs/adr/0008-kbx-stays-its-own-code.md)): import navi, cheat and pet files and Atuin's
-  shell history; bundle tldr pages so kbx is useful on first launch.
-- **Distribution:** a Developer ID signature and notarization, a universal binary, a Linux build.
+**Roadmap.** The work ahead lives in [TODO.md](TODO.md), pending tasks after the done ones. Next: a Developer ID
+signature and notarization, and a universal binary.
 
 ## License
 
-[MIT](LICENSE). The patched crate in `crates/third-party/`, `gpui_platform_macos`, keeps its own: Apache-2.0
-([its LICENSE](crates/third-party/gpui-platform-macos/LICENSE-APACHE)).
+[MIT](LICENSE).

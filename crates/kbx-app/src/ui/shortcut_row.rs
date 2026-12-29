@@ -57,7 +57,7 @@ pub fn caps(runs: &[Vec<(String, bool)>], struck: bool) -> Div {
                 .gap(pt(d.spacing.keycap.gap))
                 .children(chord.iter().map(|(label, lit)| {
                     let (bg, fg) = if struck {
-                        (colors.mantle.opacity(d.components.row.glow_alpha), colors.faint)
+                        (colors.mantle.opacity(d.components.row.struck_alpha), colors.faint)
                     } else if *lit {
                         (colors.mauve, colors.window)
                     } else {

@@ -1,6 +1,6 @@
 # 0008. kbx stays its own code; other tools' data and content are its adoption path
 
-- Status: accepted
+- Status: accepted; its adoption path is superseded by [ADR 0009](0009-kbx-is-the-shortcuts-app.md)
 - Date: 2026-10-13
 
 ## Context

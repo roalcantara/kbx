@@ -1,6 +1,6 @@
 # 0003. Render mermaid natively
 
-- Status: deferred (design decision D8, 2026-10-09)
+- Status: superseded by [ADR 0009](0009-kbx-is-the-shortcuts-app.md); deferred before (design decision D8, 2026-10-09)
 - Date: 2026-10-08
 
 ## Context

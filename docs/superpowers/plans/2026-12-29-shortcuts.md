@@ -810,10 +810,10 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Rewrite the documents** for the new purpose. CONTEXT.md defines Shortcut, Source, Layer, Clash and the four statuses, Free keys, Plan, Move, Change list, Front app, Snapshot, Board and Outline, and drops the words that are gone. ADR 0009 records the choice, the rejected approaches and that it supersedes ADR 0002, 0003 and parts of 0008.
-- [ ] **Step 2: Close the tasks**: with `mise x -- xc`, the knowledge-base tasks still open in TODO.md become "won't do", with a dated comment that names ADR 0009.
+- [x] **Step 1: Rewrite the documents** for the new purpose. CONTEXT.md defines Shortcut, Source, Layer, Clash and the four statuses, Free keys, Plan, Move, Change list, Front app, Snapshot, Board and Outline, and drops the words that are gone. ADR 0009 records the choice, the rejected approaches and that it supersedes ADR 0002, 0003 and parts of 0008.
+- [x] **Step 2: Close the tasks**: with `mise x -- xc`, the knowledge-base tasks still open in TODO.md become "won't do", with a dated comment that names ADR 0009.
 - [ ] **Step 3: OWNER CHECKPOINT. Update `design:shots`** to start kbx on the fixtures (fake commands, a temporary home) and capture the list, search, free keys, details, move, plan, filter and collapsed apps. It needs the owner's screen, the Accessibility permission and ⌥K free: ask the owner before running it. Compare the shots with page 22.
 - [ ] **Step 4: OWNER CHECKPOINT. Measure the size**: `mise run size`. Report the new size to the owner and propose a budget; change `tools/size/budget` only after a yes.
-- [ ] **Step 5: Check the spec's "Done when"**, one line each, with evidence: with Ghostty in front, the order; `cmd+shift` against `shift cmd`; each clash rule's test; a move over a restart; with `keyclash_command` set to a name that does not exist, the other sources load and the footer says `● Keyclash Missing`; the leftover search from Task 17 returns only what is allowed.
+- [x] **Step 5: Check the spec's "Done when"**, one line each, with evidence: with Ghostty in front, the order; `cmd+shift` against `shift cmd`; each clash rule's test; a move over a restart; with `keyclash_command` set to a name that does not exist, the other sources load and the footer says `● Keyclash Missing`; the leftover search from Task 17 returns only what is allowed.
 - [ ] **Step 6: Run `mise run gate`**: PASS.
 - [ ] **Step 7: Commit** `docs: Describe kbx as the shortcuts app`. Then finish with `/wip:handoff`.

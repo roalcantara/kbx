@@ -274,12 +274,12 @@ outputs = ["tmp/bin/probe"]
 run = "mkdir -p tmp/bin && swiftc -O -o tmp/bin/probe tools/design/probe.swift"
 
 ["design:shots"]
-description = "Capture kbx on the showcase corpus, every screen, compact and expanded, into tools/design/shots (needs Accessibility and Screen Recording for the terminal, and ⌥K free)"
+description = "Capture kbx on the sample shortcuts, one PNG per state of page 22, into tools/design/shots (needs Accessibility and Screen Recording for the terminal, Ghostty installed and no kbx running)"
 depends = ["design:probe"]
 usage = 'flag "--scale <n>" help="1 to save at 1× (owner O2, option B); the screen scale by default"'
 run = '''
 #!/usr/bin/env bun
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 
@@ -287,100 +287,103 @@ const root = process.cwd()
 const probe = resolve(root, 'tmp/bin/probe')
 const kbx = resolve(root, 'target/release/kbx')
 const out = resolve(root, 'tools/design/shots')
+const samples = resolve(root, 'crates/kbx-domain/tests/fixtures/shortcuts')
 const scale = process.env.usage_scale
 
-const run = (cmd: string[], env: Record<string, string> = {}) => {
-  const r = Bun.spawnSync(cmd, { env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' })
+const run = (cmd: string[]) => {
+  const r = Bun.spawnSync(cmd, { stdout: 'pipe', stderr: 'pipe' })
   if (r.exitCode !== 0) throw new Error(`${cmd.join(' ')}: ${r.stderr.toString()}`)
   return r.stdout.toString().trim()
 }
 const sleep = (ms: number) => Bun.sleepSync(ms)
-// Virtual key codes (US layout): Return 36, Escape 53, Right 124, K 40, P 35, R 15, F 3, A 0.
-const key = (code: number, mods = '') => run([probe, 'key', String(code), ...(mods ? [mods] : [])])
-const type = (text: string) => run([probe, 'type', text])
 
-const home = (name: string, withIndex: boolean) => {
-  const dir = resolve(root, 'tmp/design', name)
+// A home of its own, with commands that print the samples: nothing is read from the machine's own shortcuts.
+const home = () => {
+  const dir = resolve(root, 'tmp/design/shots-home')
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(resolve(dir, '.config/kbx'), { recursive: true })
-  writeFileSync(
-    resolve(dir, '.config/kbx/config.toml'),
-    `sources_path = "${resolve(root, 'tools/design/showcase')}"\ntag_images_path = "${resolve(root, 'tools/design/showcase-images')}"\n`
-  )
-  if (withIndex) run([kbx, '--sync'], { HOME: dir })
+  const command = (name: string, body: string) => {
+    const file = resolve(dir, name)
+    writeFileSync(file, `#!/bin/sh\n${body}\n`)
+    chmodSync(file, 0o755)
+    return file
+  }
+  const settings = {
+    keyclash_command: command('keyclash', `cat "${samples}/keyclash.json"`),
+    ghostty_command: command('ghostty', `cat "${samples}/ghostty.txt"`),
+    nvim_command: command('nvim', `cp "${samples}/neovim.json" "$KBX_OUT"`),
+    hotkeys_path: `${samples}/hotkeys.json`,
+    notes_path: `${samples}/shortcuts.yaml`
+  }
+  const toml = Object.entries(settings).map(([key, value]) => `${key} = ${JSON.stringify(value)}\n`).join('')
+  writeFileSync(resolve(dir, '.config/kbx/config.toml'), toml)
   return dir
 }
-const launch = (dir: string) => {
-  Bun.spawnSync(['pkill', '-x', 'kbx'])
-  Bun.spawn([kbx], { env: { ...process.env, HOME: dir }, stdout: 'ignore', stderr: 'ignore' })
-  sleep(3000)
-  key(40, 'opt') // ⌥K shows the panel
-  sleep(800)
+
+// The panel hides when it loses the focus, so while it is on screen it has the keyboard; keys are only sent then.
+const visible = () => run([probe, 'windows', 'kbx']).includes('onscreen=true layer=101')
+const guard = () => {
+  if (!visible()) throw new Error('the panel is not on screen: no key was sent, so that none reaches another app')
 }
+// Virtual key codes (US layout): A 0, E 14, P 35, Return 36, . 47, Delete 51.
+const key = (code: number, mods = '') => {
+  guard()
+  run([probe, 'key', String(code), ...(mods ? [mods] : [])])
+  sleep(300)
+}
+const type = (text: string) => {
+  guard()
+  run([probe, 'type', text])
+  sleep(500)
+}
+const clear = () => { key(0, 'cmd'); key(51) }
+
 const seen = new Map<string, string>()
-const shot = (name: string) => {
+const capture = (name: string) => {
   run([probe, 'park']) // a pointer over the panel would draw a hover fill
   sleep(700)
-  const id = run([probe, 'window-id', 'kbx'])
+  guard()
   const file = resolve(out, `${name}.png`)
-  run(['screencapture', '-x', '-o', '-l', id, file])
+  run(['screencapture', '-x', '-o', '-l', run([probe, 'window-id', 'kbx']), file])
   const md5 = createHash('md5').update(readFileSync(file)).digest('hex')
   if (seen.has(md5)) throw new Error(`duplicate screenshot: ${name} matches ${seen.get(md5)}`)
   seen.set(md5, name)
-  if (scale === '1') run(['sips', '-Z', '1040', file])
+  if (scale === '1') run(['sips', '-Z', '860', file])
   console.log(`shot ${name}`)
 }
-// Back to the plain list, whatever the screen: Esc closes an overlay, leaves a detail or the report, clears the query,
-// and on the empty list hides the panel; ⌥K shows it again. Stops as soon as the panel is hidden, so no Esc reaches
-// another app.
-const visible = () => run([probe, 'windows', 'kbx']).includes('onscreen=true layer=101')
-const reset = () => {
-  for (let i = 0; i < 6 && visible(); i++) { key(53); sleep(300) }
-  if (visible()) throw new Error('the panel did not hide after six Esc')
-  key(40, 'opt'); sleep(800) // ⌥K
-  key(123); sleep(300) // ← hides the split pane, which stays open across screens; split shots press → themselves
+// Each state starts from a new kbx over Ghostty, which opens showing the panel.
+const shot = (name: string, steps: () => void) => {
+  run(['open', '-a', 'Ghostty'])
+  sleep(1000)
+  const app = Bun.spawn([kbx], { env: { ...process.env, HOME: home() }, stdout: 'ignore', stderr: 'ignore' })
+  try {
+    sleep(3000)
+    steps()
+    capture(name)
+  } finally {
+    app.kill()
+    sleep(500)
+  }
 }
+// The page's example: Ghostty's Toggle Full Screen, selected with the search empty again.
+const example = () => { type('toggle full'); clear() }
 
+if (Bun.spawnSync(['pgrep', '-x', 'kbx']).exitCode === 0) throw new Error('kbx is running: quit it (⌘Q in its panel), then run this again')
 run(['cargo', 'build', '--release', '-p', 'kbx-app'])
 if (!existsSync(probe)) throw new Error(`need ${probe}; run mise run design:probe`)
-rmSync(out, { recursive: true, force: true }) // a screen no longer captured must not linger
+rmSync(out, { recursive: true, force: true }) // a state no longer captured must not linger
 mkdirSync(out, { recursive: true })
 
-// The refresh's running state (11) ends before a capture on ten entries, so it is not shot.
-const screens = (size: string) => {
-  shot(`${size}-01-list`); reset()
-  key(40, 'cmd'); sleep(400); shot(`${size}-02-actions`); reset()
-  // More… is the root's fifth row on /docker-prune-all (Details, Copy, Resize, Links…, More…).
-  key(40, 'cmd'); sleep(400); for (let i = 0; i < 4; i++) { key(125); sleep(150) }; key(36); sleep(400); shot(`${size}-02-more`); reset()
-  type('/terraform-plan'); sleep(500); shot(`${size}-03-empty`); reset()
-  type('k8s'); sleep(500); key(124); shot(`${size}-04-split-command`); reset()
-  type('async'); sleep(500); key(124); shot(`${size}-04-split-bookmark-hero`); reset()
-  type('k8s'); sleep(500); key(36); shot(`${size}-05-detail-command`); reset()
-  type('tokio'); sleep(500); key(36); shot(`${size}-05-detail-bookmark-links`); reset()
-  type('ingress'); sleep(500); key(36); shot(`${size}-06-detail-cheat`); reset()
-  key(35, 'cmd'); sleep(400); shot(`${size}-07-filter`); reset()
-  type('docker'); sleep(500); key(36, 'cmd'); shot(`${size}-17-notice`); reset()
-  key(15, 'cmd')
-  sleep(2500)
-  shot(`${size}-12-report`)
-  key(124)
-  sleep(400)
-  shot(`${size}-12-report-split`)
-  key(36)
-  sleep(400)
-  shot(`${size}-12-report-detail`)
-  reset()
-}
-
-const indexed = home('shots-home', true)
-launch(indexed)
-screens('compact')
-key(3, 'shift+cmd'); sleep(800) // ⇧⌘F: expanded
-screens('expanded')
-key(3, 'shift+cmd')
-
-launch(home('shots-noindex', false))
-shot('compact-10-no-index')
-Bun.spawnSync(['pkill', '-x', 'kbx'])
+shot('01-list', () => {})
+shot('02-search', () => type('ctrl r'))
+shot('03-free-keys', () => type('cmd shift'))
+shot('04-details', () => { example(); key(36) })
+shot('05-move', () => { example(); key(14, 'cmd'); type('ctrl opt f') })
+shot('06-plan', () => {
+  example(); key(14, 'cmd'); type('ctrl opt f'); key(36)
+  key(35, 'cmd'); type('planned'); key(36)
+})
+shot('07-filter', () => key(35, 'cmd'))
+shot('08-collapsed', () => key(47, 'shift+cmd'))
 console.log(`wrote ${out}`)
 '''

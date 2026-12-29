@@ -1,5 +1,5 @@
-//! D14's footer (01-list, 04-entry-template): 40 tall, a hairline over it; left the status line
-//! or the entry's tile, file and `⌥⌘C`; right the screen's keys and _Actions ⌘K_.
+//! The footer (22-shortcuts): 40 tall, a hairline over it; left the status line, right the keys that apply to
+//! the selected line and _Actions ⌘K_.
 
 use gpui_kit::component::h_flex;
 use gpui_kit::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div};
@@ -10,11 +10,11 @@ use crate::ui::keycap::{ChipState, keycap};
 /// The status dot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dot {
-    /// Green with its glow: the index is ready.
+    /// Green with its glow: the shortcuts are read.
     Ready,
-    /// Yellow: a refresh runs.
+    /// Yellow: a refresh runs, or a source is missing or failed.
     Busy,
-    /// Faint, no glow: no index.
+    /// Faint, no glow: no source gave any shortcut.
     Off,
 }
 

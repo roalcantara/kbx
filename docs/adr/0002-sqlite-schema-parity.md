@@ -1,6 +1,6 @@
 # 0002. Keep the Raycast index schema
 
-- Status: accepted
+- Status: superseded by [ADR 0009](0009-kbx-is-the-shortcuts-app.md)
 - Date: 2026-10-08
 
 ## Context
