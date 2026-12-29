@@ -49,6 +49,7 @@ pub mod query;
 pub mod read;
 pub mod report;
 pub mod row;
+pub mod scan;
 pub mod search;
 pub mod selection;
 pub mod shortcut;

@@ -30,6 +30,14 @@ use serde::Deserialize;
 
 /// The sources directory when the preferences name none.
 const DEFAULT_SOURCES: &str = ".config/kodexb/sources";
+/// The `fn` layer hotkeys file when the preferences name none.
+const DEFAULT_HOTKEYS: &str = ".config/dots/hotkeys.json";
+/// The shortcuts notes file when the preferences name none.
+const DEFAULT_NOTES: &str = ".config/kodexb/sources/shortcuts.yaml";
+/// Fallback macOS app bundle binary for Ghostty when `ghostty` is not on `PATH`.
+const GHOSTTY_BUNDLE: &str = "/Applications/Ghostty.app/Contents/MacOS/ghostty";
+/// Fallback macOS app bundle binary for Keyclash when `keyclash` is not on `PATH`.
+const KEYCLASH_BUNDLE: &str = "/Applications/Keyclash.app/Contents/MacOS/keyclash";
 /// The tag-images folder when the preferences name none, relative to the home directory.
 const DEFAULT_TAG_IMAGES: &str = ".config/kbx/images";
 /// The preferences file, relative to the home directory.
@@ -62,6 +70,11 @@ struct Preferences {
     sources_path: Option<String>,
     tag_images_path: Option<String>,
     skills_command: Option<String>,
+    keyclash_command: Option<String>,
+    ghostty_command: Option<String>,
+    nvim_command: Option<String>,
+    hotkeys_path: Option<String>,
+    notes_path: Option<String>,
     theme: Option<String>,
     editor: Option<String>,
 }
@@ -73,9 +86,15 @@ const CATALOG_TABLES: [&str; 6] = ["types", "actions", "screens", "panel", "mess
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     home: PathBuf,
+    data_dir: PathBuf,
     sources_dir: PathBuf,
     tag_images: PathBuf,
     skills_command: Option<String>,
+    keyclash_command: Option<String>,
+    ghostty_command: Option<String>,
+    nvim_command: Option<String>,
+    hotkeys_path: PathBuf,
+    notes_path: PathBuf,
     theme: Option<String>,
     colors: toml::Table,
     editor: Option<String>,
@@ -110,7 +129,8 @@ impl Config {
         let mut colors = toml::Table::new();
         for (key, value) in table {
             match key.as_str() {
-                "sources_path" | "tag_images_path" | "skills_command" | "theme" | "editor" => {
+                "sources_path" | "tag_images_path" | "skills_command" | "keyclash_command" | "ghostty_command"
+                | "nvim_command" | "hotkeys_path" | "notes_path" | "theme" | "editor" => {
                     locations.insert(key, value);
                 }
                 "colors" => {
@@ -195,15 +215,28 @@ impl Config {
         let tag_images = parsed
             .tag_images_path
             .map_or_else(|| home.join(DEFAULT_TAG_IMAGES), |path| expand_home(&path, home));
+        let hotkeys_path = parsed
+            .hotkeys_path
+            .map_or_else(|| home.join(DEFAULT_HOTKEYS), |path| expand_home(&path, home));
+        let notes_path = parsed
+            .notes_path
+            .map_or_else(|| home.join(DEFAULT_NOTES), |path| expand_home(&path, home));
+        let app_data = data_dir.join("kbx");
         Self {
             home: home.to_path_buf(),
+            data_dir: app_data.clone(),
             sources_dir,
             tag_images,
             skills_command: parsed.skills_command,
+            keyclash_command: parsed.keyclash_command,
+            ghostty_command: parsed.ghostty_command,
+            nvim_command: parsed.nvim_command,
+            hotkeys_path,
+            notes_path,
             editor,
             theme: parsed.theme,
             colors,
-            database: data_dir.join("kbx").join("kbx.db"),
+            database: app_data.join("kbx.db"),
             preferences: home.join(PREFERENCES),
             overrides,
             notices,
@@ -307,6 +340,50 @@ impl Config {
     #[must_use]
     pub fn home(&self) -> &Path {
         &self.home
+    }
+
+    /// Locations of the five shortcut sources.
+    #[must_use]
+    pub fn places(&self) -> kbx_domain::scan::Places {
+        let path_var = std::env::var_os("PATH");
+        let resolve = |setting: Option<&str>, default_name: &str, bundle: Option<&str>| -> PathBuf {
+            if let Some(custom) = setting.map(str::trim).filter(|s| !s.is_empty()) {
+                return crate::command_path::find_command(custom, path_var.as_deref(), &self.home);
+            }
+            let found = crate::command_path::find_command(default_name, path_var.as_deref(), &self.home);
+            if found == Path::new(default_name)
+                && let Some(app_bin) = bundle
+                && Path::new(app_bin).is_file()
+            {
+                return PathBuf::from(app_bin);
+            }
+            found
+        };
+        kbx_domain::scan::Places {
+            keyclash: resolve(self.keyclash_command.as_deref(), "keyclash", Some(KEYCLASH_BUNDLE)),
+            ghostty: resolve(self.ghostty_command.as_deref(), "ghostty", Some(GHOSTTY_BUNDLE)),
+            neovim: resolve(self.nvim_command.as_deref(), "nvim", None),
+            hotkeys: self.hotkeys_path.clone(),
+            notes: self.notes_path.clone(),
+        }
+    }
+
+    /// Planned moves file (`data_dir/kbx/plan.json`).
+    #[must_use]
+    pub fn plan_file(&self) -> PathBuf {
+        self.data_dir.join("plan.json")
+    }
+
+    /// Cached shortcut scan file (`data_dir/kbx/cache.json`).
+    #[must_use]
+    pub fn cache_file(&self) -> PathBuf {
+        self.data_dir.join("cache.json")
+    }
+
+    /// Cached app icons directory (`data_dir/kbx/icons`).
+    #[must_use]
+    pub fn icons_dir(&self) -> PathBuf {
+        self.data_dir.join("icons")
     }
 }
 
@@ -455,5 +532,32 @@ mod tests {
             "{:?}",
             config.notices()
         );
+    }
+
+    #[test]
+    fn reads_the_source_settings() {
+        let home = home_with(Some(
+            "keyclash_command = \"~/bin/kc\"\nghostty_command = \"~/bin/gt\"\nnvim_command = \"~/bin/nv\"\nhotkeys_path = \"~/dots/hk.json\"\nnotes_path = \"~/kb/sc.yaml\"\n",
+        ));
+        let config = Config::load(home.path(), Path::new("/data")).unwrap();
+        assert_eq!(config.notices(), [] as [String; 0]);
+        let places = config.places();
+        assert_eq!(places.keyclash, home.path().join("bin/kc"));
+        assert_eq!(places.ghostty, home.path().join("bin/gt"));
+        assert_eq!(places.neovim, home.path().join("bin/nv"));
+        assert_eq!(places.hotkeys, home.path().join("dots/hk.json"));
+        assert_eq!(places.notes, home.path().join("kb/sc.yaml"));
+        assert_eq!(config.plan_file(), PathBuf::from("/data/kbx/plan.json"));
+        assert_eq!(config.cache_file(), PathBuf::from("/data/kbx/cache.json"));
+        assert_eq!(config.icons_dir(), PathBuf::from("/data/kbx/icons"));
+    }
+
+    #[test]
+    fn defaults_to_the_owners_files() {
+        let home = home_with(None);
+        let config = Config::load(home.path(), Path::new("/data")).unwrap();
+        let places = config.places();
+        assert_eq!(places.hotkeys, home.path().join(".config/dots/hotkeys.json"));
+        assert_eq!(places.notes, home.path().join(".config/kodexb/sources/shortcuts.yaml"));
     }
 }

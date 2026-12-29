@@ -92,19 +92,11 @@ impl Plan {
     ///
     /// Returns any filesystem I/O error creating, writing, or renaming the file.
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        let parent = path.parent().unwrap_or_else(|| Path::new("."));
-        fs::create_dir_all(parent)?;
         let payload = PlanFile {
             version: PLAN_VERSION,
             moves: self.moves.clone(),
         };
-        let json = serde_json::to_string_pretty(&payload).map_err(io::Error::other)?;
-        let mut temp = NamedTempFile::new_in(parent)?;
-        temp.write_all(json.as_bytes())?;
-        temp.write_all(b"\n")?;
-        temp.flush()?;
-        temp.persist(path).map_err(|err| err.error)?;
-        Ok(())
+        write_json_atomic(path, &payload)
     }
 
     /// All planned moves in insertion order.
@@ -193,6 +185,19 @@ impl Plan {
         }
         out
     }
+}
+
+/// Serializes `value` as pretty JSON into a temporary file beside `path` and renames it into place.
+pub(crate) fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    let json = serde_json::to_string_pretty(value).map_err(io::Error::other)?;
+    let mut temp = NamedTempFile::new_in(parent)?;
+    temp.write_all(json.as_bytes())?;
+    temp.write_all(b"\n")?;
+    temp.flush()?;
+    temp.persist(path).map_err(|err| err.error)?;
+    Ok(())
 }
 
 /// Keeps `"1-0"` range digits intact when a single-chord replacement is typed for a space range.

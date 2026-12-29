@@ -540,11 +540,11 @@ impl Snapshot {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `a_missing_command_is_missing`; `a_hung_command_is_stopped` (a script that runs `sleep 30`, limit 200 ms: `TimedOut` in under 2 s, and the child is gone); `a_failed_command_says_why` (exit 3 with text on stderr: the text is in the error); `large_output_does_not_block` (a script printing 2 MB is read whole); `keyclash_gets_only_known_arguments` (the script writes `$@`; it is `--report --json`); `a_damaged_cache_is_empty` (also for `"version": 99`); `the_cache_survives`; `is_stale_after_an_hour`; `reads_this_mac` (`#[ignore = "reads this Mac's real shortcuts"]`); config: `reads_the_source_settings` and `defaults_to_the_owners_files`.
-- [ ] **Step 2: Run** `cargo nextest run scan:: config::`. Expected: does not compile.
-- [ ] **Step 3: Implement.** Read stdout and stderr on their own threads and stop only the child kbx started. neovim runs `nvim --headless -c 'luafile <script>' -c 'qa!'`: the script writes the mappings of modes n, i, v and t that have a `desc`, without `<Plug>`, as JSON to the file named in `KBX_OUT`, a temporary file.
-- [ ] **Step 4: Run the tests**: PASS. Then run the ignored test `reads_this_mac` (`cargo nextest run -p kbx-domain --run-ignored only reads_this_mac --no-capture`): it reads the five real sources, asserts that each returns shortcuts, and prints only counts. Run the gate.
-- [ ] **Step 5: Commit** `feat: Scan the sources and cache the result`.
+- [x] **Step 1: Write the failing tests:** `a_missing_command_is_missing`; `a_hung_command_is_stopped` (a script that runs `sleep 30`, limit 200 ms: `TimedOut` in under 2 s, and the child is gone); `a_failed_command_says_why` (exit 3 with text on stderr: the text is in the error); `large_output_does_not_block` (a script printing 2 MB is read whole); `keyclash_gets_only_known_arguments` (the script writes `$@`; it is `--report --json`); `a_damaged_cache_is_empty` (also for `"version": 99`); `the_cache_survives`; `is_stale_after_an_hour`; `reads_this_mac` (`#[ignore = "reads this Mac's real shortcuts"]`); config: `reads_the_source_settings` and `defaults_to_the_owners_files`.
+- [x] **Step 2: Run** `cargo nextest run scan:: config::`. Expected: does not compile.
+- [x] **Step 3: Implement.** Read stdout and stderr on their own threads and stop only the child kbx started. neovim runs `nvim --headless -c 'luafile <script>' -c 'qa!'`: the script writes the mappings of modes n, i, v and t that have a `desc`, without `<Plug>`, as JSON to the file named in `KBX_OUT`, a temporary file.
+- [x] **Step 4: Run the tests**: PASS. Then run the ignored test `reads_this_mac` (`cargo nextest run -p kbx-domain --run-ignored only reads_this_mac --no-capture`): it reads the five real sources, asserts that each returns shortcuts, and prints only counts. Run the gate.
+- [x] **Step 5: Commit** `feat: Scan the sources and cache the result`.
 
 ### Task 10: What macOS knows, and the components
 
