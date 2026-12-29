@@ -1,11 +1,22 @@
 //! D4's header (01-list, 07-filter): 56 tall, a hairline under it; the magnifier on the list, the
 //! back chevron elsewhere; the query at 15; the filter pill (sliders, the filter's name, `⌘P`).
 
+use gpui_kit::component::button::ButtonCustomVariant;
 use gpui_kit::component::h_flex;
-use gpui_kit::{Div, ParentElement as _, SharedString, Styled as _, div, svg};
+use gpui_kit::{App, Div, ParentElement as _, SharedString, Styled as _, div, svg};
 
 use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::keycap::{ChipState, keycap};
+
+/// A button drawn as its children alone: no fill, even on hover (the header, the footer).
+#[must_use]
+pub fn plain_button(cx: &App) -> ButtonCustomVariant {
+    ButtonCustomVariant::new(cx)
+        .color(gpui_kit::transparent_black())
+        .hover(gpui_kit::transparent_black())
+        .active(gpui_kit::transparent_black())
+        .shadow(false)
+}
 
 /// The header's row; the caller adds the lead icon, the query and the pill.
 #[must_use]

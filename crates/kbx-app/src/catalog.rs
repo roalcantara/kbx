@@ -12,7 +12,7 @@ use serde::Deserialize;
 const CATALOG: &str = include_str!("../assets/catalog.toml");
 
 /// The actions kbx knows how to run; a catalog names exactly these.
-pub const ACTION_IDS: [&str; 27] = [
+pub const ACTION_IDS: [&str; 36] = [
     "details",
     "open",
     "copy",
@@ -40,13 +40,22 @@ pub const ACTION_IDS: [&str; 27] = [
     "copy-link",
     "run",
     "close",
+    "collapse",
+    "collapse-all",
+    "expand",
+    "expand-all",
+    "move-shortcut",
+    "copy-change-list",
+    "remove-move",
+    "add-to-plan",
+    "cancel",
 ];
 
 /// What an entry type's primary or secondary action may be.
 pub const ENTRY_ACTIONS: [&str; 2] = ["open", "copy"];
 
 /// The keys a screen maps, in the order the footer shows them.
-pub const SCREEN_KEYS: [&str; 4] = ["enter", "cmd-enter", "shift-cmd-enter", "escape"];
+pub const SCREEN_KEYS: [&str; 5] = ["enter", "cmd-enter", "shift-cmd-enter", "cmd-backspace", "escape"];
 
 /// A screen key's value naming the selected entry's primary action.
 pub const ENTRY_PRIMARY: &str = "entry.primary";
@@ -129,6 +138,14 @@ pub enum Screen {
     Stopped,
     /// A refresh failed.
     Failed,
+    /// The shortcuts list with a shortcut selected.
+    Shortcuts,
+    /// The shortcuts list with a collapsed app heading selected.
+    Heading,
+    /// The shortcuts list in the Planned filter.
+    Planned,
+    /// The move pane in the shortcuts view.
+    Move,
 }
 
 /// One of a screen's keys, resolved for the selected entry.
@@ -161,6 +178,11 @@ pub struct Screens {
     pub report_detail: ScreenKeys,
     pub stopped: ScreenKeys,
     pub failed: ScreenKeys,
+    pub shortcuts: ScreenKeys,
+    pub heading: ScreenKeys,
+    pub planned: ScreenKeys,
+    #[serde(rename = "move")]
+    pub move_pane: ScreenKeys,
 }
 
 /// The action panel's rows and words (D9).
@@ -273,6 +295,21 @@ pub struct Messages {
     pub config_colors_ignored: String,
     pub config_unknown_ignored: String,
     pub config_editor_ignored: String,
+    pub search_shortcuts: String,
+    pub all_apps: String,
+    pub in_front: String,
+    pub active_now: String,
+    pub free_keys: String,
+    pub free_keys_with: String,
+    pub free_none_left: String,
+    pub free_note: String,
+    pub not_found: String,
+    pub empty_reading_title: String,
+    pub empty_no_match_title: String,
+    pub empty_plan_title: String,
+    pub empty_plan_text: String,
+    pub empty_failed_title: String,
+    pub empty_failed_text: String,
     pub status_clashes_here: String,
     pub status_clashes_elsewhere: String,
     pub status_may_clash: String,
@@ -283,8 +320,6 @@ pub struct Messages {
     pub status_planned_meaning: String,
     pub status_tooltip: String,
     pub status_count_tooltip: String,
-    pub presence_in_front: String,
-    pub presence_active_now: String,
 }
 /// The catalog.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -370,6 +405,10 @@ impl Catalog {
             Screen::ReportDetail => &s.report_detail,
             Screen::Stopped => &s.stopped,
             Screen::Failed => &s.failed,
+            Screen::Shortcuts => &s.shortcuts,
+            Screen::Heading => &s.heading,
+            Screen::Planned => &s.planned,
+            Screen::Move => &s.move_pane,
         }
     }
 
@@ -484,6 +523,10 @@ impl Catalog {
             ("report-detail", false, &self.screens.report_detail),
             ("stopped", false, &self.screens.stopped),
             ("failed", false, &self.screens.failed),
+            ("shortcuts", false, &self.screens.shortcuts),
+            ("heading", false, &self.screens.heading),
+            ("planned", false, &self.screens.planned),
+            ("move", false, &self.screens.move_pane),
         ] {
             for (key, value) in keys {
                 if !SCREEN_KEYS.contains(&key.as_str()) {

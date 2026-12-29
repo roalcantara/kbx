@@ -23,7 +23,6 @@ pub const fn icon_name(status: Status) -> &'static str {
 
 /// The design colour token for `status`.
 #[must_use]
-#[cfg_attr(not(test), expect(dead_code, reason = "used by shortcuts_view in Task 11"))]
 pub fn color(status: Status) -> Hsla {
     let c = &design().colors;
     match status {
@@ -36,7 +35,6 @@ pub fn color(status: Status) -> Hsla {
 
 /// The catalog label for `status`.
 #[must_use]
-#[cfg_attr(not(test), expect(dead_code, reason = "used by shortcuts_view in Task 11"))]
 pub fn label(status: Status, messages: &Messages) -> &str {
     match status {
         Status::ClashesHere => &messages.status_clashes_here,
@@ -48,7 +46,6 @@ pub fn label(status: Status, messages: &Messages) -> &str {
 
 /// The catalog meaning for `status` (shown in tooltips).
 #[must_use]
-#[cfg_attr(not(test), expect(dead_code, reason = "used by shortcuts_view in Task 11"))]
 pub fn meaning(status: Status, messages: &Messages) -> &str {
     match status {
         Status::ClashesHere => &messages.status_clashes_here_meaning,
@@ -60,7 +57,6 @@ pub fn meaning(status: Status, messages: &Messages) -> &str {
 
 /// Renders one status glyph with an optional count and its tooltip.
 #[must_use]
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 pub fn status_icon(status: Status, count: Option<usize>, messages: &Messages) -> impl IntoElement {
     let d = design();
     let tint = color(status);

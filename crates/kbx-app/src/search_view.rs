@@ -25,16 +25,16 @@ use crate::catalog::{Catalog, KeyItem, Screen as KeyScreen, fill};
 use crate::config::Config;
 use crate::entry_list::EntryList;
 use crate::keys::{
-    Back, CopyError, CopyLocation, CopyPath, FirstRow, HideDetails, LastRow, NextRow, OpenActions, OpenDetail,
-    OpenFilter, OpenPreferences, OpenSourceFile, PageDown, PageUp, PreviousRow, Quit, Rebuild, RevealFile, RunPrimary,
-    RunRow1, RunRow2, RunRow3, RunRow4, RunRow5, RunRow6, RunRow7, RunRow8, RunRow9, RunSecondary, ScreenCmdEnter,
-    ScreenEnter, ScreenShiftCmdEnter, ShowDetails, TogglePane, ToggleWindowSize, caret_at_end,
+    Back, CopyError, CopyLocation, CopyPath, HideDetails, OpenActions, OpenDetail, OpenFilter, OpenPreferences,
+    OpenSourceFile, Rebuild, RevealFile, RunPrimary, RunRow1, RunRow2, RunRow3, RunRow4, RunRow5, RunRow6, RunRow7,
+    RunRow8, RunRow9, RunSecondary, ScreenCmdEnter, ScreenEnter, ScreenShiftCmdEnter, ShowDetails, TogglePane,
+    ToggleWindowSize, bind_nav, caret_at_end,
 };
 use crate::navigator::{BackName, Nav, Navigator, Overlay, Place};
 use crate::sync_view::{Phase, SyncFinished, SyncJob, SyncView};
 use crate::tag_images::TagImages;
 use crate::trace;
-use crate::ui::design::{design, pixels, pt};
+use crate::ui::design::{design, panel_frame, pixels, pt};
 use crate::ui::entry_view::{EntryView, Layout, columns_for};
 use crate::ui::notice;
 use crate::ui::report_pane::report_pane;
@@ -1144,10 +1144,9 @@ impl SearchView {
 
 impl Render for SearchView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tokens = design();
         let selected = self.list.read(cx).delegate().selected_entry().cloned();
         let context = self.navigator.key_context();
-        v_flex()
+        let root = v_flex()
             .track_focus(&self.focus)
             .key_context(context.as_str())
             .on_action(cx.listener(Self::open_actions))
@@ -1178,30 +1177,13 @@ impl Render for SearchView {
             .on_action(cx.listener(Self::back))
             .on_action(cx.listener(Self::copy_location))
             .on_action(cx.listener(Self::copy_error))
-            .on_action(cx.listener(Self::reveal_file))
-            .on_action(cx.listener(|this, _: &PreviousRow, w, cx| this.nav(Nav::Up, w, cx)))
-            .on_action(cx.listener(|this, _: &NextRow, w, cx| this.nav(Nav::Down, w, cx)))
-            .on_action(cx.listener(|this, _: &FirstRow, w, cx| this.nav(Nav::First, w, cx)))
-            .on_action(cx.listener(|this, _: &LastRow, w, cx| this.nav(Nav::Last, w, cx)))
-            .on_action(cx.listener(|this, _: &PageUp, w, cx| this.nav(Nav::PageUp, w, cx)))
-            .on_action(cx.listener(|this, _: &PageDown, w, cx| this.nav(Nav::PageDown, w, cx)))
-            .on_action(|_: &Quit, _, cx| cx.quit())
-            .size_full()
-            .rounded(pt(tokens.rounded.window))
-            .bg(tokens.colors.window)
-            .border_1()
-            .border_color(tokens.colors.ring)
-            .overflow_hidden()
-            .text_color(tokens.colors.text)
-            .child(self.render_header(cx))
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .w_full()
-                    .child(self.render_content(selected.as_ref(), window, cx)),
-            )
-            .child(self.render_footer(selected.as_ref(), window, cx))
+            .on_action(cx.listener(Self::reveal_file));
+        panel_frame(
+            bind_nav(root, cx, Self::nav),
+            self.render_header(cx),
+            self.render_content(selected.as_ref(), window, cx),
+            self.render_footer(selected.as_ref(), window, cx),
+        )
     }
 }
 

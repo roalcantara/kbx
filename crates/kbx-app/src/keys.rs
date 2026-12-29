@@ -7,10 +7,33 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui_kit::base::actions::Confirm;
+use gpui_kit::component::input::{MoveDown, MovePageDown, MovePageUp, MoveToEnd, MoveToStart, MoveUp};
 
-use gpui_kit::{Action, App, KeyBinding, KeyBindingContextPredicate, actions};
+use gpui_kit::{
+    Action, App, Context, Div, InteractiveElement as _, KeyBinding, KeyBindingContextPredicate, Window, actions,
+};
 
 use crate::catalog::Catalog;
+
+/// A navigation key, the same on every surface (close-out D2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Nav {
+    /// ↑: a row up, or a line up.
+    Up,
+    /// ↓.
+    Down,
+    /// ⌘↑: the first row, or the top.
+    First,
+    /// ⌘↓: the last row, or the bottom.
+    Last,
+    /// Page Up.
+    PageUp,
+    /// Page Down.
+    PageDown,
+}
+
+/// The key context of the shortcuts panel; every shortcuts binding applies inside it.
+pub const SHORTCUTS_CONTEXT: &str = "Shortcuts";
 
 /// The key context of the search panel; every binding below applies inside it.
 pub const CONTEXT: &str = "Search";
@@ -104,6 +127,14 @@ actions!(
         FirstRow,
         /// Move the keys between a split's list and its pane.
         TogglePane,
+        /// Collapse or expand the selected shortcut's app.
+        Collapse,
+        /// Collapse all shown apps, or expand them all if all are collapsed.
+        CollapseAll,
+        /// Open the move pane for the selected shortcut.
+        MoveShortcut,
+        /// Remove the selected planned move (only in the Planned filter).
+        RemoveMove,
     ]
 );
 
@@ -117,23 +148,40 @@ pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
         .iter()
         .filter_map(|(id, action)| Some((id.as_str(), action.keys.as_deref()?)))
         .filter_map(|(id, keys)| {
-            let (action, context): (Box<dyn Action>, _) = match id {
-                "actions" => (Box::new(OpenActions), CONTEXT),
-                "filter" => (Box::new(OpenFilter), CONTEXT),
-                "resize" => (Box::new(ToggleWindowSize), CONTEXT),
-                "edit" => (Box::new(OpenSourceFile), CONTEXT),
-                "refresh" => (Box::new(Rebuild), CONTEXT),
-                "configure" => (Box::new(OpenPreferences), CONTEXT),
-                "copy-path" => (Box::new(CopyPath), CONTEXT),
-                "copy-location" => (Box::new(CopyLocation), REPORT_CONTEXT),
-                "copy-error" => (Box::new(CopyError), REPORT_CONTEXT),
-                "reveal" => (Box::new(RevealFile), REPORT_CONTEXT),
+            let entries: Vec<(Box<dyn Action>, &str)> = match id {
+                "actions" => vec![
+                    (Box::new(OpenActions), CONTEXT),
+                    (Box::new(OpenActions), SHORTCUTS_CONTEXT),
+                ],
+                "filter" => vec![
+                    (Box::new(OpenFilter), CONTEXT),
+                    (Box::new(OpenFilter), SHORTCUTS_CONTEXT),
+                ],
+                "resize" => vec![(Box::new(ToggleWindowSize), CONTEXT)],
+                "edit" => vec![(Box::new(OpenSourceFile), CONTEXT)],
+                "refresh" => vec![(Box::new(Rebuild), CONTEXT), (Box::new(Rebuild), SHORTCUTS_CONTEXT)],
+                "configure" => vec![(Box::new(OpenPreferences), CONTEXT)],
+                "copy-path" => vec![(Box::new(CopyPath), CONTEXT)],
+                "copy-location" => vec![(Box::new(CopyLocation), REPORT_CONTEXT)],
+                "copy-error" => vec![(Box::new(CopyError), REPORT_CONTEXT)],
+                "reveal" => vec![(Box::new(RevealFile), REPORT_CONTEXT)],
+                "collapse" => vec![(Box::new(Collapse), SHORTCUTS_CONTEXT)],
+                "collapse-all" => vec![(Box::new(CollapseAll), SHORTCUTS_CONTEXT)],
+                "move-shortcut" => vec![(Box::new(MoveShortcut), SHORTCUTS_CONTEXT)],
                 _ => return None,
             };
-            let context = KeyBindingContextPredicate::parse(context).ok().map(Rc::new);
-            // The catalog keeps only keys that parse, so none is lost here.
-            KeyBinding::load(keys, action, context, false, None, cx).ok()
+            Some(
+                entries
+                    .into_iter()
+                    .filter_map(|(action, ctx)| {
+                        let pred = KeyBindingContextPredicate::parse(ctx).ok().map(Rc::new);
+                        // The catalog keeps only keys that parse, so none is lost here.
+                        KeyBinding::load(keys, action, pred, false, None, cx).ok()
+                    })
+                    .collect::<Vec<_>>(),
+            )
         })
+        .flatten()
         .collect();
     bindings.extend([
         // The list's ↵ and ⌘↵ come from the query field (it reports Enter, then propagates it), so
@@ -178,8 +226,74 @@ pub fn key_bindings(catalog: &Catalog, cx: &App) -> Vec<KeyBinding> {
         KeyBinding::new("cmd-enter", Confirm { secondary: true }, Some(PANEL_CONTEXT)),
         KeyBinding::new("shift-cmd-enter", ScreenShiftCmdEnter, Some(PANEL_CONTEXT)),
         KeyBinding::new("escape", Back, Some(PANEL_CONTEXT)),
+        // Shortcuts panel fixed bindings.
+        KeyBinding::new("enter", ScreenEnter, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("cmd-enter", ScreenCmdEnter, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("cmd-backspace", RemoveMove, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("escape", Back, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("cmd-q", Quit, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("up", PreviousRow, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("down", NextRow, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("cmd-up", FirstRow, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("cmd-down", LastRow, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("pageup", PageUp, Some(SHORTCUTS_CONTEXT)),
+        KeyBinding::new("pagedown", PageDown, Some(SHORTCUTS_CONTEXT)),
     ]);
     bindings
+}
+
+/// Captures a text field's vertical/page/end caret actions and routes them to `on_nav`.
+#[must_use]
+pub fn capture_nav<V: 'static>(
+    el: Div,
+    cx: &mut Context<V>,
+    on_nav: impl Fn(&mut V, Nav, &mut Window, &mut Context<V>) + Copy + 'static,
+) -> Div {
+    el.capture_action(cx.listener(move |this, _: &MoveUp, w, cx| {
+        on_nav(this, Nav::Up, w, cx);
+        cx.stop_propagation();
+    }))
+    .capture_action(cx.listener(move |this, _: &MoveDown, w, cx| {
+        on_nav(this, Nav::Down, w, cx);
+        cx.stop_propagation();
+    }))
+    .capture_action(cx.listener(move |this, _: &MoveToStart, w, cx| {
+        on_nav(this, Nav::First, w, cx);
+        cx.stop_propagation();
+    }))
+    .capture_action(cx.listener(move |this, _: &MoveToEnd, w, cx| {
+        on_nav(this, Nav::Last, w, cx);
+        cx.stop_propagation();
+    }))
+    .capture_action(cx.listener(move |this, _: &MovePageUp, w, cx| {
+        on_nav(this, Nav::PageUp, w, cx);
+        cx.stop_propagation();
+    }))
+    .capture_action(cx.listener(move |this, _: &MovePageDown, w, cx| {
+        on_nav(this, Nav::PageDown, w, cx);
+        cx.stop_propagation();
+    }))
+}
+
+/// Attaches the six navigation actions and `Quit` to a root panel element.
+#[must_use]
+pub fn bind_nav<V: 'static>(
+    el: Div,
+    cx: &mut Context<V>,
+    on_nav: impl Fn(&mut V, Nav, &mut Window, &mut Context<V>) + Copy + 'static,
+) -> Div {
+    let bind = |el: Div, dir: Nav| match dir {
+        Nav::Up => el.on_action(cx.listener(move |t, _: &PreviousRow, w, cx| on_nav(t, dir, w, cx))),
+        Nav::Down => el.on_action(cx.listener(move |t, _: &NextRow, w, cx| on_nav(t, dir, w, cx))),
+        Nav::First => el.on_action(cx.listener(move |t, _: &FirstRow, w, cx| on_nav(t, dir, w, cx))),
+        Nav::Last => el.on_action(cx.listener(move |t, _: &LastRow, w, cx| on_nav(t, dir, w, cx))),
+        Nav::PageUp => el.on_action(cx.listener(move |t, _: &PageUp, w, cx| on_nav(t, dir, w, cx))),
+        Nav::PageDown => el.on_action(cx.listener(move |t, _: &PageDown, w, cx| on_nav(t, dir, w, cx))),
+    };
+    [Nav::Up, Nav::Down, Nav::First, Nav::Last, Nav::PageUp, Nav::PageDown]
+        .into_iter()
+        .fold(el, bind)
+        .on_action(|_: &Quit, _, cx| cx.quit())
 }
 
 /// Whether → and ← act on the split pane rather than the caret: nothing selected, and the caret
@@ -198,7 +312,7 @@ mod tests {
     #[gpui_kit::test]
     fn binds_the_catalog_keys_and_the_fixed_ones(cx: &mut TestAppContext) {
         let bindings = cx.read(|cx| key_bindings(&Catalog::default(), cx));
-        assert_eq!(bindings.len(), 40);
+        assert_eq!(bindings.len(), 57);
     }
 
     #[gpui_kit::test]

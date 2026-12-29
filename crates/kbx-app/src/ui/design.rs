@@ -4,7 +4,7 @@
 use std::sync::{Arc, LazyLock, PoisonError, RwLock};
 
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{BoxShadow, FontFeatures, FontWeight, Hsla, Pixels, Rems, Styled, point, px, rems};
+use gpui_kit::{BoxShadow, FontFeatures, FontWeight, Hsla, ParentElement as _, Pixels, Rems, Styled, point, px, rems};
 use serde::Deserialize;
 
 use crate::presentation::Hue;
@@ -503,30 +503,19 @@ pub struct SplitSize {
     )]
     pub details: f32,
 }
-/// The shortcuts list's sizes.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ShortcutsSize {
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by shortcut_row in Task 11"))]
-    pub row: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
-    pub heading: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
-    pub heading_gap_top: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
-    pub heading_gap_bottom: f32,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by shortcuts_view group label in Task 11")
-    )]
-    pub group: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
-    pub app_icon: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by status_icon in Task 11"))]
-    pub status_icon: f32,
-    #[cfg_attr(not(test), expect(dead_code, reason = "read by app_heading in Task 11"))]
-    pub chevron: f32,
-}
+points!(
+    /// The shortcuts list's sizes.
+    ShortcutsSize {
+        row,
+        heading,
+        heading_gap_top,
+        heading_gap_bottom,
+        group,
+        app_icon,
+        status_icon,
+        chevron
+    }
+);
 points!(
     /// The empty view's sizes.
     EmptySize {
@@ -593,10 +582,6 @@ pub struct Components {
     pub panel: PanelSize,
     pub footer: FooterSize,
     pub split: SplitSize,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by shortcut components and view in Tasks 10-11")
-    )]
     pub shortcuts: ShortcutsSize,
     pub empty: EmptySize,
     pub hero: HeroSize,
@@ -719,6 +704,27 @@ pub fn focus_bar<T: Styled + FluentBuilder>(el: T, focused: bool) -> T {
         el.border_l(pt(d.components.border.hairline))
             .border_color(d.colors.mauve)
     })
+}
+
+/// Styles the outer panel frame with header, flexible body, and footer.
+#[must_use]
+pub fn panel_frame<T: Styled + gpui_kit::ParentElement>(
+    el: T,
+    header: impl gpui_kit::IntoElement,
+    body: impl gpui_kit::IntoElement,
+    footer: impl gpui_kit::IntoElement,
+) -> T {
+    let tokens = design();
+    el.size_full()
+        .rounded(pt(tokens.rounded.window))
+        .bg(tokens.colors.window)
+        .border_1()
+        .border_color(tokens.colors.ring)
+        .overflow_hidden()
+        .text_color(tokens.colors.text)
+        .child(header)
+        .child(gpui_kit::div().flex_1().min_h_0().w_full().child(body))
+        .child(footer)
 }
 
 #[cfg(test)]

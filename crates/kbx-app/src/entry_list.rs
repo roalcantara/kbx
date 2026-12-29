@@ -1,7 +1,6 @@
 //! The result list: one page of entries for the query and filter, read from the index.
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui_kit::component::list::{ListDelegate, ListState};
 use gpui_kit::component::{IndexPath, h_flex};
@@ -25,8 +24,7 @@ use crate::ui::keycap::{ChipState, caps, keycap};
 use crate::ui::row::Row;
 use crate::ui::tile::{TileSize, favicon, tile};
 
-/// Keystrokes settle this long before a query runs, as in Raycast.
-pub const DEBOUNCE: Duration = Duration::from_millis(150);
+pub use crate::shortcuts_view::DEBOUNCE;
 
 /// Owns the query, filter and page of the list, and the read-only index connection.
 #[derive(Debug)]

@@ -1,19 +1,15 @@
 //! The header on each screen (D4): the magnifier, the query and the filter pill on the list; the
 //! back chevron alone elsewhere.
 
-use crate::navigator::Nav;
-use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
-use gpui_kit::component::input::{
-    IndentInline, Input, MoveDown, MoveLeft, MovePageDown, MovePageUp, MoveRight, MoveToEnd, MoveToStart, MoveUp,
-    OutdentInline,
-};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{IndentInline, Input, MoveLeft, MoveRight, OutdentInline};
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _};
+use gpui_kit::{Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _};
 
 use super::SearchView;
 use crate::filter::filter_summary;
-use crate::keys::{Back, HideDetails, ShowDetails};
-use crate::ui::header::{filter_pill, header, lead_icon, query_box};
+use crate::keys::{Back, HideDetails, ShowDetails, capture_nav};
+use crate::ui::header::{filter_pill, header, lead_icon, plain_button, query_box};
 use crate::ui::keycap::caps;
 
 use crate::navigator::{BackName, Place};
@@ -30,51 +26,19 @@ pub struct HeaderParts {
     pub filter: bool,
 }
 
-/// A button drawn as its children alone: no fill, even on hover (the header, the footer).
-pub(super) fn plain_button(cx: &App) -> ButtonCustomVariant {
-    ButtonCustomVariant::new(cx)
-        .color(gpui_kit::transparent_black())
-        .hover(gpui_kit::transparent_black())
-        .active(gpui_kit::transparent_black())
-        .shadow(false)
-}
-
 impl SearchView {
     /// A text field over a list: its caret keys move the list instead (close-out D2). The query field and ⌘K's
     /// search use it, so both answer the same keys.
     pub(super) fn nav_captures(el: gpui_kit::Div, cx: &mut Context<Self>) -> gpui_kit::Div {
-        el.capture_action(cx.listener(|this, _: &MoveUp, w, cx| {
-            this.nav(Nav::Up, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &MoveDown, w, cx| {
-            this.nav(Nav::Down, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &MoveToStart, w, cx| {
-            this.nav(Nav::First, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &MoveToEnd, w, cx| {
-            this.nav(Nav::Last, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &MovePageUp, w, cx| {
-            this.nav(Nav::PageUp, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &MovePageDown, w, cx| {
-            this.nav(Nav::PageDown, w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &IndentInline, w, cx| {
-            this.toggle_pane(w, cx);
-            cx.stop_propagation();
-        }))
-        .capture_action(cx.listener(|this, _: &OutdentInline, w, cx| {
-            this.toggle_pane(w, cx);
-            cx.stop_propagation();
-        }))
+        capture_nav(el, cx, Self::nav)
+            .capture_action(cx.listener(|this, _: &IndentInline, w, cx| {
+                this.toggle_pane(w, cx);
+                cx.stop_propagation();
+            }))
+            .capture_action(cx.listener(|this, _: &OutdentInline, w, cx| {
+                this.toggle_pane(w, cx);
+                cx.stop_propagation();
+            }))
     }
 
     /// What the header shows on the current screen.
@@ -88,7 +52,7 @@ impl SearchView {
         }
     }
 
-    pub(super) fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(super) fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let parts = self.header_parts();
         let row = header();
         if let Some(back) = parts.back {

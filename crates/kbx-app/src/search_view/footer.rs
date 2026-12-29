@@ -6,11 +6,11 @@ use gpui_kit::{AnyElement, App, Context, IntoElement, ParentElement as _, Shared
 use kbx_domain::entry::Entry;
 
 use super::SearchView;
-use super::header::plain_button;
 use crate::catalog::{KeyItem, fill};
 use crate::navigator::Place;
 use crate::ui::design::design;
 use crate::ui::footer::{Dot, entry_status, footer, key_item, status};
+use crate::ui::header::plain_button;
 use crate::ui::keycap::caps;
 use crate::ui::tile::{TileSize, tile};
 

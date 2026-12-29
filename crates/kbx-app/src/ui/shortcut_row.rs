@@ -19,12 +19,10 @@ use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::status_icon::status_icon;
 
 /// Click callback for a shortcut row.
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 type RowClick = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// Each combination's display caps in macOS order, paired with whether `query` lights that cap.
 #[must_use]
-#[cfg_attr(not(test), expect(dead_code, reason = "used by shortcuts_view in Task 11"))]
 pub fn cap_runs(keys: &Keys, query: &Query) -> Vec<Vec<(String, bool)>> {
     keys.parts()
         .into_iter()
@@ -43,7 +41,6 @@ pub fn cap_runs(keys: &Keys, query: &Query) -> Vec<Vec<(String, bool)>> {
 /// Renders one key sequence from precomputed [`cap_runs`]. When `struck` is true, caps are faded
 /// and struck through (old keys before a planned move).
 #[must_use]
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 pub fn caps(runs: &[Vec<(String, bool)>], struck: bool) -> Div {
     let d = design();
     let colors = &d.colors;
@@ -86,7 +83,6 @@ pub fn caps(runs: &[Vec<(String, bool)>], struck: bool) -> Div {
 
 /// One shortcut row in the shortcuts list (page 22).
 #[derive(IntoElement)]
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 pub struct ShortcutRow {
     id: SharedString,
     name: SharedString,
@@ -109,7 +105,6 @@ impl std::fmt::Debug for ShortcutRow {
     }
 }
 
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 impl ShortcutRow {
     /// Creates a row for one shortcut.
     #[must_use]

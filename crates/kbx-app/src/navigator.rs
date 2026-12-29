@@ -31,22 +31,7 @@ pub enum Overlay {
     Filter,
 }
 
-/// A navigation key, the same on every surface (close-out D2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Nav {
-    /// ↑: a row up, or a line up.
-    Up,
-    /// ↓.
-    Down,
-    /// ⌘↑: the first row, or the top.
-    First,
-    /// ⌘↓: the last row, or the bottom.
-    Last,
-    /// Page Up.
-    PageUp,
-    /// Page Down.
-    PageDown,
-}
+pub use crate::keys::Nav;
 
 /// The name a pushed place shows after `‹`: the place it was opened from (D5).
 #[derive(Debug, Clone, PartialEq, Eq)]

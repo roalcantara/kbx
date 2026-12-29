@@ -619,11 +619,11 @@ New actions: `collapse` (`cmd-.`, "Collapse"), `collapse-all` (`shift-cmd-.`, "C
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing UI tests** in `tests/shortcuts.rs`: the real view over a cache written from the fixtures, driven by real key events: `lists_the_front_app_first`; `typing_filters` (after the debounce, `cmd shift` starts with Free Keys); `arrows_reach_a_collapsed_heading_and_enter_opens_it`; `cmd_dot_collapses_with_the_search_focused`; `shift_cmd_dot_collapses_all_then_expands_all`; `a_click_toggles_a_heading`; `a_new_search_opens_the_matches`; `collapse_all_works_on_results`; `the_heading_sticks` (scrolled past the first app's heading, `sticky()` is that heading); `page_and_end_keys_move`; `says_why_the_list_is_empty` (each of the four texts); `the_footer_shows_each_states_keys`.
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-app --test shortcuts`. Expected: does not compile.
-- [ ] **Step 3: Implement.** The list is a `v_virtual_list` whose heights come from the tokens by line kind. The sticky heading is drawn over it from `Outline::heading_of` and the scroll offset. Rebuild the outline only when the board, query, filter or collapsed apps change. Search text is debounced by the existing `DEBOUNCE`, moved to `shortcuts_view.rs`. `keys.rs` gets the `Shortcuts` context; the `Search` bindings stay until Task 17.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: List every shortcut by app`.
+- [x] **Step 1: Write the failing UI tests** in `tests/shortcuts.rs`: the real view over a cache written from the fixtures, driven by real key events: `lists_the_front_app_first`; `typing_filters` (after the debounce, `cmd shift` starts with Free Keys); `arrows_reach_a_collapsed_heading_and_enter_opens_it`; `cmd_dot_collapses_with_the_search_focused`; `shift_cmd_dot_collapses_all_then_expands_all`; `a_click_toggles_a_heading`; `a_new_search_opens_the_matches`; `collapse_all_works_on_results`; `the_heading_sticks` (scrolled past the first app's heading, `sticky()` is that heading); `page_and_end_keys_move`; `says_why_the_list_is_empty` (each of the four texts); `the_footer_shows_each_states_keys`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-app --test shortcuts`. Expected: does not compile.
+- [x] **Step 3: Implement.** The list is a `v_virtual_list` whose heights come from the tokens by line kind. The sticky heading is drawn over it from `Outline::heading_of` and the scroll offset. Rebuild the outline only when the board, query, filter or collapsed apps change. Search text is debounced by the existing `DEBOUNCE`, moved to `shortcuts_view.rs`. `keys.rs` gets the `Shortcuts` context; the `Search` bindings stay until Task 17.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: List every shortcut by app`.
 
 ### Task 12: Loading, and ⌥K
 

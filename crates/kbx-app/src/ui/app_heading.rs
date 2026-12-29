@@ -7,8 +7,9 @@ use gpui_kit::base::Selectable;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Window, div, img, svg,
+    AnyElement, App, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, TestSupportExt as _, Window, div,
+    img, svg,
 };
 use kbx_domain::board::Status;
 use kbx_domain::outline::{AppLine, Presence};
@@ -18,12 +19,10 @@ use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::status_icon::status_icon;
 
 /// Click callback for an app heading.
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 type HeadingClick = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// How an app's 20 × 20 icon is drawn in headings and the filter list.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 pub enum AppIcon {
     /// Cached PNG rendered from the macOS `.app` bundle.
     Image(PathBuf),
@@ -36,7 +35,6 @@ pub enum AppIcon {
 impl AppIcon {
     /// Builds an [`AppIcon`] from a cached PNG path, a catalog glyph name, or the app's initial.
     #[must_use]
-    #[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
     pub fn resolve(app: &str, cached: Option<PathBuf>, glyph: Option<&str>) -> Self {
         if let Some(icon) = glyph {
             return Self::Glyph(icon.to_string());
@@ -49,7 +47,6 @@ impl AppIcon {
 
     /// Draws the icon in a `box_size` square, with a Lucide glyph of `glyph_size`.
     #[must_use]
-    #[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
     pub fn into_element(self, app_name: &str, box_size: f32, glyph_size: f32) -> AnyElement {
         let d = design();
         let fallback_letter = initial_of(app_name);
@@ -80,14 +77,12 @@ impl AppIcon {
     }
 }
 
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 fn initial_of(app: &str) -> String {
     app.chars()
         .next()
         .map_or_else(String::new, |ch| ch.to_uppercase().collect())
 }
 
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 fn initial_tile(letter: &str, size: f32) -> impl IntoElement {
     let d = design();
     div()
@@ -103,9 +98,21 @@ fn initial_tile(letter: &str, size: f32) -> impl IntoElement {
         .child(letter.to_string())
 }
 
+/// Shared horizontal band for app and Free Keys headings: 32 pt tall, 8 pt gap, 12 pt side padding, 6 pt radius.
+#[must_use]
+pub fn heading_band() -> Div {
+    let d = design();
+    h_flex()
+        .w_full()
+        .h(pt(d.components.shortcuts.heading))
+        .items_center()
+        .gap(pt(d.spacing.pill.gap))
+        .px(pt(d.spacing.row.pad_x))
+        .rounded(pt(d.rounded.row))
+}
+
 /// One app heading band in the shortcuts list.
 #[derive(IntoElement)]
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 pub struct AppHeading {
     id: SharedString,
     line: AppLine,
@@ -126,7 +133,6 @@ impl std::fmt::Debug for AppHeading {
     }
 }
 
-#[expect(dead_code, reason = "used by shortcuts_view in Task 11")]
 impl AppHeading {
     /// Creates a heading for `line` with `icon`.
     #[must_use]
@@ -188,8 +194,8 @@ impl RenderOnce for AppHeading {
             "icons/chevron-down.svg"
         };
         let presence = match self.line.presence {
-            Presence::InFront => Some(self.messages.presence_in_front.clone()),
-            Presence::ActiveNow => Some(self.messages.presence_active_now.clone()),
+            Presence::InFront => Some(self.messages.in_front.clone()),
+            Presence::ActiveNow => Some(self.messages.active_now.clone()),
             Presence::Running | Presence::NotRunning => None,
         };
         let icon_el = self
@@ -201,74 +207,65 @@ impl RenderOnce for AppHeading {
             .filter_map(|(slot, status)| (self.line.totals[slot] > 0).then_some((status, self.line.totals[slot])))
             .collect();
 
-        div()
-            .id(self.id)
-            .w_full()
-            .pt(pt(pad_top))
-            .pb(pt(pad_bottom))
-            .role(Role::Label)
-            .aria_label(self.line.app.clone())
-            .child(
-                h_flex()
-                    .id("band")
-                    .w_full()
-                    .h(pt(s.heading))
-                    .items_center()
-                    .gap(pt(d.spacing.pill.gap))
-                    .px(pt(d.spacing.row.pad_x))
-                    .rounded(pt(d.rounded.row))
-                    .cursor_pointer()
-                    .map(|band| {
-                        if self.selected {
-                            band.bg(colors.selected)
-                        } else {
-                            band.bg(colors.badge).hover(|style| style.bg(colors.hover))
-                        }
-                    })
-                    .when_some(self.on_click, |band, on_click| {
-                        band.on_click(move |_, window, cx| on_click(window, cx))
-                    })
-                    .child(svg().path(chevron).size(pt(s.chevron)).text_color(colors.faint))
-                    .child(icon_el)
-                    .child(
+        let band_id = SharedString::from(format!("heading-{}", self.line.app));
+        div().id(self.id).w_full().pt(pt(pad_top)).pb(pt(pad_bottom)).child(
+            heading_band()
+                .id(band_id)
+                .test_support()
+                .role(Role::Label)
+                .aria_label(self.line.app.clone())
+                .cursor_pointer()
+                .map(|band| {
+                    if self.selected {
+                        band.bg(colors.selected)
+                    } else {
+                        band.bg(colors.badge).hover(|style| style.bg(colors.hover))
+                    }
+                })
+                .when_some(self.on_click, |band, on_click| {
+                    band.on_click(move |_, window, cx| on_click(window, cx))
+                })
+                .child(svg().path(chevron).size(pt(s.chevron)).text_color(colors.faint))
+                .child(icon_el)
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .text_role(&d.typography.roles.title)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(colors.text)
+                        .child(self.line.app),
+                )
+                .when_some(presence, |band, text| {
+                    band.child(
                         div()
                             .whitespace_nowrap()
-                            .text_role(&d.typography.roles.title)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(colors.text)
-                            .child(self.line.app),
+                            .text_role(&d.typography.roles.description)
+                            .text_color(colors.muted)
+                            .child(text),
                     )
-                    .when_some(presence, |band, text| {
-                        band.child(
-                            div()
-                                .whitespace_nowrap()
-                                .text_role(&d.typography.roles.description)
-                                .text_color(colors.muted)
-                                .child(text),
-                        )
-                    })
-                    .child(div().flex_1())
-                    .when(!totals.is_empty(), |band| {
-                        band.child(
-                            h_flex()
-                                .flex_none()
-                                .items_center()
-                                .gap(pt(d.spacing.row.trailing_gap))
-                                .children(
-                                    totals
-                                        .into_iter()
-                                        .map(|(status, n)| status_icon(status, Some(n), &self.messages)),
-                                ),
-                        )
-                    })
-                    .child(
-                        div()
+                })
+                .child(div().flex_1())
+                .when(!totals.is_empty(), |band| {
+                    band.child(
+                        h_flex()
                             .flex_none()
-                            .text_role(&d.typography.roles.count)
-                            .text_color(colors.faint)
-                            .child(self.line.count.to_string()),
-                    ),
-            )
+                            .items_center()
+                            .gap(pt(d.spacing.row.trailing_gap))
+                            .children(
+                                totals
+                                    .into_iter()
+                                    .map(|(status, n)| status_icon(status, Some(n), &self.messages)),
+                            ),
+                    )
+                })
+                .child(
+                    div()
+                        .flex_none()
+                        .text_role(&d.typography.roles.count)
+                        .text_color(colors.faint)
+                        .child(self.line.count.to_string()),
+                ),
+        )
     }
 }
 

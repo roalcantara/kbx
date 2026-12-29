@@ -136,6 +136,36 @@ label = "Run"
 [actions.close]
 label = "Close"
 
+[actions.collapse]
+label = "Collapse"
+keys = "cmd-."
+
+[actions.collapse-all]
+label = "Collapse All"
+keys = "shift-cmd-."
+
+[actions.expand]
+label = "Expand"
+
+[actions.expand-all]
+label = "Expand All"
+
+[actions.move-shortcut]
+label = "Move…"
+keys = "cmd-e"
+
+[actions.copy-change-list]
+label = "Copy Change List"
+
+[actions.remove-move]
+label = "Remove"
+
+[actions.add-to-plan]
+label = "Add to Plan"
+
+[actions.cancel]
+label = "Cancel"
+
 # Screen keys (D8, D10, D15, D16): the ladder ↵ / ⌘↵ / ⇧⌘↵, and Esc while refreshing; the report and its detail.
 [screens.list]
 enter = "details"
@@ -182,6 +212,21 @@ enter = "retry"
 [screens.failed]
 enter = "retry"
 cmd-enter = "configure"
+
+[screens.shortcuts]
+enter = "details"
+
+[screens.heading]
+enter = "expand"
+
+[screens.planned]
+enter = "details"
+cmd-enter = "copy-change-list"
+cmd-backspace = "remove-move"
+
+[screens.move]
+enter = "add-to-plan"
+escape = "cancel"
 
 # The action panel (D9): after the screen's keys, the root lists `root`, then Links… (with links) and
 # More…; More… lists `more_copy` under `copy_section`, then `more_admin` under `admin_section`, with
@@ -277,7 +322,22 @@ config_editor_ignored = "Ignored `editor` in {file}: {error}"
 back_search = "Search"
 back_refresh = "Refresh"
 
-# Shortcuts statuses and app presence.
+# Shortcuts statuses, presence, headers and empty lists.
+search_shortcuts = "Search Shortcuts or Keys…"
+all_apps = "All Apps"
+in_front = "In Front"
+active_now = "Active Now"
+free_keys = "Free Keys"
+free_keys_with = "With {keys} in {app}"
+free_none_left = "None left"
+free_note = "Nothing kbx knows of uses these keys"
+not_found = "Not found"
+empty_reading_title = "Reading shortcuts…"
+empty_no_match_title = "No shortcuts match"
+empty_plan_title = "Nothing planned yet"
+empty_plan_text = "Select a shortcut and press ⌘E to move it."
+empty_failed_title = "No shortcuts found"
+empty_failed_text = "Every source failed. Press ⌘R to try again."
 status_clashes_here = "Clashes Here"
 status_clashes_elsewhere = "Clashes in Another App"
 status_may_clash = "May Clash"
@@ -288,8 +348,6 @@ status_may_clash_meaning = "It depends on something kbx cannot see, such as the 
 status_planned_meaning = "A move is in the plan"
 status_tooltip = "{label}: {meaning}"
 status_count_tooltip = "{count} · {label}: {meaning}"
-presence_in_front = "In Front"
-presence_active_now = "Active Now"
 
 [contexts]
 everywhere = ["fn layer", "macOS", "Raycast"]
