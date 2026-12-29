@@ -12,7 +12,9 @@ use crate::ui::keycap::caps;
 use crate::ui::status_icon::label as status_label;
 
 impl ShortcutsView {
-    fn filter_label(&self) -> String {
+    /// The label currently shown inside the header's filter pill.
+    #[must_use]
+    pub fn filter_label(&self) -> String {
         match &self.filter {
             Filter::All => self.catalog.messages.all_apps.clone(),
             Filter::Status(status) => status_label(*status, &self.catalog.messages).to_string(),
@@ -38,14 +40,14 @@ impl ShortcutsView {
                 }
             }));
 
+        let trigger = Button::new("filter-button")
+            .custom(plain_button(cx))
+            .px_0()
+            .child(filter_pill(self.filter_label(), filter_caps));
+
         header()
             .child(lead_icon("search"))
             .child(search_wrapper.child(Input::new(&self.query_input).cleanable(true).appearance(false).p_0()))
-            .child(
-                Button::new("filter-button")
-                    .custom(plain_button(cx))
-                    .px_0()
-                    .child(filter_pill(self.filter_label(), filter_caps)),
-            )
+            .child(self.filter_popover(trigger, cx))
     }
 }

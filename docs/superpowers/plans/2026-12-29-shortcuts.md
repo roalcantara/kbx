@@ -704,11 +704,11 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:** `lists_all_apps_statuses_then_apps` (totals beside each; apps in the list's order; only All Apps checked); `cmd_p_filters_by_an_app` (the header names it; Esc closes the filter first); `opens_on_all_apps_every_time` (choose Finder, then `shown`: All Apps); `free_keys_follow_the_filtered_app`.
-- [ ] **Step 2: Run them.** Expected: fail to compile.
-- [ ] **Step 3: Implement** with the existing panel component; `RowLead` gains an app icon and a status icon.
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat: Filter shortcuts by app and status`.
+- [x] **Step 1: Write the failing tests:** `lists_all_apps_statuses_then_apps` (totals beside each; apps in the list's order; only All Apps checked); `cmd_p_filters_by_an_app` (the header names it; Esc closes the filter first); `opens_on_all_apps_every_time` (choose Finder, then `shown`: All Apps); `free_keys_follow_the_filtered_app`.
+- [x] **Step 2: Run them.** Expected: fail to compile.
+- [x] **Step 3: Implement** with the existing panel component; `RowLead` gains an app icon and a status icon.
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat: Filter shortcuts by app and status`.
 
 ### Task 15: Actions
 

@@ -9,24 +9,29 @@ use std::time::{Duration, Instant, SystemTime};
 
 use futures::StreamExt as _;
 use futures::channel::mpsc;
-use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::base::actions::Confirm;
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{Enter, InputEvent, InputState};
+use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{VirtualListScrollHandle, WindowExt as _, h_flex, v_flex};
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Point, Render, ScrollStrategy, Size, Styled as _, Subscription, Task, Window, div, size,
+    Anchor, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Render, ScrollHandle, ScrollStrategy, Size, Styled as _,
+    Subscription, Task, Window, div, size,
 };
 use kbx_domain::board::{Board, Status};
 use kbx_domain::contexts::app_of;
 use kbx_domain::find::Query;
 use kbx_domain::keys::Keys;
 use kbx_domain::merge::merge;
-use kbx_domain::outline::{Filter, Line, Outline};
+use kbx_domain::outline::{AppLine, Filter, Line, Outline};
 use kbx_domain::plan::Plan;
 use kbx_domain::read::Read;
 use kbx_domain::scan::{LIMIT, ScanError, Snapshot, read as scan_read};
 use kbx_domain::shortcut::{Shortcut, Source};
 
 pub mod details;
+pub mod filter;
 mod footer;
 mod header;
 mod list;
@@ -36,10 +41,13 @@ use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::{
     Back, Collapse, CollapseAll, MoveShortcut, Nav, OpenActions, OpenFilter, Rebuild, RemoveMove, SHORTCUTS_CONTEXT,
-    ScreenCmdEnter, ScreenEnter, bind_nav,
+    ScreenCmdEnter, ScreenEnter, bind_nav, capture_nav,
 };
 use crate::mac::{self, RunningApp};
 use crate::trace;
+use crate::ui::action_panel::{
+    PanelHost, PanelPage, PanelState, flat_index, focus_later, matches, popover, scroll_to_visible, view_panel,
+};
 use crate::ui::app_heading::AppIcon;
 use crate::ui::design::{design, panel_frame, pixels};
 
@@ -92,7 +100,7 @@ pub enum SourceFailure {
 
 /// Stable identity of the selected line, preserved across background refreshes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Anchor {
+enum Kept {
     Shortcut { app: String, name: String, keys: Keys },
     App(String),
     NotFound { app: String, name: String, from: Keys },
@@ -135,6 +143,10 @@ pub struct ShortcutsView {
     last_failure_notice: BTreeMap<Source, String>,
     notice_count: usize,
     query_input: Entity<InputState>,
+    panel_query: Entity<InputState>,
+    panel_selected: usize,
+    panel_scroll: ScrollHandle,
+    panel_focus: FocusHandle,
     focus: FocusHandle,
     scroll_handle: VirtualListScrollHandle,
     debounce_task: Option<Task<()>>,
@@ -162,6 +174,7 @@ impl ShortcutsView {
     /// desktop context, and starts refreshing the five sources in the background.
     pub fn new(config: Config, catalog: Catalog, seen: Seen, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let placeholder = catalog.messages.search_shortcuts.clone();
+        let panel_placeholder = catalog.panel.search.clone();
         let catalog = Rc::new(catalog);
         let snapshot = Snapshot::load(&config.cache_file());
         let (plan, plan_notice) = Plan::load(&config.plan_file());
@@ -172,6 +185,9 @@ impl ShortcutsView {
         let query_input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         query_input.update(cx, |input, cx| input.focus(window, cx));
         let input_sub = cx.subscribe_in(&query_input, window, Self::on_query_input_event);
+
+        let panel_query = cx.new(|cx| InputState::new(window, cx).placeholder(panel_placeholder));
+        let panel_sub = cx.subscribe_in(&panel_query, window, Self::on_panel_query_event);
 
         let mut view = Self {
             config,
@@ -201,13 +217,17 @@ impl ShortcutsView {
             last_failure_notice: BTreeMap::new(),
             notice_count: 0,
             query_input,
+            panel_query,
+            panel_selected: 0,
+            panel_scroll: ScrollHandle::new(),
+            panel_focus: cx.focus_handle(),
             focus: cx.focus_handle(),
             scroll_handle: VirtualListScrollHandle::new(),
             debounce_task: None,
             refresh_task: None,
             icon_task: None,
             on_hide: Box::new(App::hide),
-            _subscriptions: vec![input_sub],
+            _subscriptions: vec![input_sub, panel_sub],
         };
         view.rebuild_with_seen(Some(seen));
         view.rebuild_outline();
@@ -412,6 +432,18 @@ impl ShortcutsView {
         self.pane
     }
 
+    /// The active filter.
+    #[must_use]
+    pub fn filter(&self) -> &Filter {
+        &self.filter
+    }
+
+    /// Whether the filter popover is open.
+    #[must_use]
+    pub fn is_filter_open(&self) -> bool {
+        self.overlay == Overlay::Filter
+    }
+
     /// Whether the shortcut details pane is currently open for a shortcut row.
     #[must_use]
     pub fn is_showing_details(&self) -> bool {
@@ -477,19 +509,19 @@ impl ShortcutsView {
         self.toggle_app(app, window, cx);
     }
 
-    fn selection_anchor(&self) -> Option<Anchor> {
+    fn selection_anchor(&self) -> Option<Kept> {
         let ix = self.selected?;
         match self.outline.lines.get(ix)? {
             Line::Shortcut(entry_idx) => {
                 let s = &self.board.entries()[*entry_idx].shortcut;
-                Some(Anchor::Shortcut {
+                Some(Kept::Shortcut {
                     app: s.app.clone(),
                     name: s.name.clone(),
                     keys: s.keys.clone(),
                 })
             }
-            Line::App(app) => Some(Anchor::App(app.app.clone())),
-            Line::NotFound(m) => Some(Anchor::NotFound {
+            Line::App(app) => Some(Kept::App(app.app.clone())),
+            Line::NotFound(m) => Some(Kept::NotFound {
                 app: m.app.clone(),
                 name: m.name.clone(),
                 from: m.from.clone(),
@@ -498,21 +530,21 @@ impl ShortcutsView {
         }
     }
 
-    fn restore_selection(&mut self, anchor: Option<Anchor>) {
+    fn restore_selection(&mut self, anchor: Option<Kept>) {
         let found =
             anchor.and_then(|a| match a {
-                Anchor::Shortcut { app, name, keys } => self.outline.lines.iter().position(|line| {
+                Kept::Shortcut { app, name, keys } => self.outline.lines.iter().position(|line| {
                     matches!(line, Line::Shortcut(idx) if {
                         let s = &self.board.entries()[*idx].shortcut;
                         s.app == app && s.name == name && s.keys == keys
                     })
                 }),
-                Anchor::App(app) => self
+                Kept::App(app) => self
                     .outline
                     .lines
                     .iter()
                     .position(|line| matches!(line, Line::App(a) if a.app == app && a.collapsed)),
-                Anchor::NotFound { app, name, from } => self.outline.lines.iter().position(
+                Kept::NotFound { app, name, from } => self.outline.lines.iter().position(
                     |line| matches!(line, Line::NotFound(m) if m.app == app && m.name == name && m.from == from),
                 ),
             });
@@ -658,7 +690,11 @@ impl ShortcutsView {
     }
 
     pub(super) fn nav(&mut self, nav: Nav, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.pane == Pane::Move || self.overlay != Overlay::None {
+        if self.overlay != Overlay::None {
+            self.step_panel(nav, cx);
+            return;
+        }
+        if self.pane == Pane::Move {
             return;
         }
         let target = match nav {
@@ -784,20 +820,151 @@ impl ShortcutsView {
         }
     }
 
-    fn back(&mut self, _: &Back, _window: &mut Window, cx: &mut Context<Self>) {
+    fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if self.pane == Pane::Move {
             self.pane = Pane::None;
             self.move_candidate = None;
             cx.notify();
         } else if self.overlay != Overlay::None {
-            self.overlay = Overlay::None;
-            cx.notify();
+            self.show_overlay(Overlay::None, window, cx);
         } else if self.pane == Pane::Details {
             self.pane = Pane::None;
             cx.notify();
         } else {
             (self.on_hide)(cx);
         }
+    }
+
+    fn filter_apps(&self) -> Vec<AppLine> {
+        Outline::new(
+            &self.board,
+            &Query::default(),
+            &Filter::All,
+            &BTreeSet::new(),
+            &self.running,
+            &[],
+        )
+        .lines
+        .into_iter()
+        .filter_map(|line| match line {
+            Line::App(app) => Some(app),
+            _ => None,
+        })
+        .collect()
+    }
+
+    fn current_filter_page(&self) -> (PanelPage, Vec<Filter>) {
+        let apps = self.filter_apps();
+        filter::page_with_icons(&self.board, &apps, &self.filter, &self.catalog.messages, |app| {
+            self.app_icon(app)
+        })
+    }
+
+    fn current_panel_page(&self) -> PanelPage {
+        match self.overlay {
+            Overlay::Filter => self.current_filter_page().0,
+            Overlay::None | Overlay::Actions | Overlay::Themes => PanelPage::default(),
+        }
+    }
+
+    fn show_overlay(&mut self, overlay: Overlay, window: &mut Window, cx: &mut Context<Self>) {
+        self.overlay = overlay;
+        self.panel_selected = 0;
+        self.panel_scroll.set_offset(Point::default());
+        self.panel_query.update(cx, |input, cx| input.set_value("", window, cx));
+        match overlay {
+            Overlay::None => focus_later(&self.query_input, window, cx),
+            Overlay::Themes => {
+                let focus = self.panel_focus.clone();
+                window.defer(cx, move |window, cx| focus.focus(window, cx));
+            }
+            Overlay::Filter | Overlay::Actions => focus_later(&self.panel_query, window, cx),
+        }
+        cx.notify();
+    }
+
+    fn open_filter(&mut self, _: &OpenFilter, window: &mut Window, cx: &mut Context<Self>) {
+        if self.pane == Pane::Move {
+            return;
+        }
+        let next = if self.overlay == Overlay::Filter {
+            Overlay::None
+        } else {
+            Overlay::Filter
+        };
+        self.show_overlay(next, window, cx);
+    }
+
+    fn on_panel_query_event(
+        &mut self,
+        _: &Entity<InputState>,
+        event: &InputEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let InputEvent::Change = event {
+            self.panel_selected = 0;
+            self.panel_scroll.set_offset(Point::default());
+            cx.notify();
+        }
+    }
+
+    fn step_panel(&mut self, nav: Nav, cx: &mut Context<Self>) {
+        let page = self.current_panel_page();
+        let visible = matches(&page, &self.panel_query.read(cx).value());
+        let count = visible.len();
+        if count == 0 {
+            self.panel_selected = 0;
+            return;
+        }
+        let d = design();
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "panel height / row height is a small positive integer"
+        )]
+        let page_step = ((d.components.panel.max_height / d.components.panel.row).floor() as usize).max(1);
+        self.panel_selected = match nav {
+            Nav::Up => self.panel_selected.saturating_sub(1),
+            Nav::Down => (self.panel_selected + 1).min(count - 1),
+            Nav::First => 0,
+            Nav::Last => count - 1,
+            Nav::PageUp => self.panel_selected.saturating_sub(page_step),
+            Nav::PageDown => (self.panel_selected + page_step).min(count - 1),
+        };
+        scroll_to_visible(&self.panel_scroll, &page, &visible, self.panel_selected);
+        cx.notify();
+    }
+
+    fn confirm_panel(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.overlay != Overlay::Filter {
+            return;
+        }
+        let (page, filters) = self.current_filter_page();
+        let visible = matches(&page, &self.panel_query.read(cx).value());
+        let Some(&(section, row)) = visible.get(ix) else {
+            return;
+        };
+        let Some(chosen) = filters.get(flat_index(&page, section, row)).cloned() else {
+            return;
+        };
+        self.set_filter(chosen, window, cx);
+        self.show_overlay(Overlay::None, window, cx);
+    }
+
+    pub(super) fn filter_popover(&self, trigger: Button, cx: &mut Context<Self>) -> Popover {
+        let focus = self.panel_query.read(cx).focus_handle(cx);
+        popover(
+            "shortcuts-filter-popover",
+            Anchor::TopRight,
+            self.is_filter_open(),
+            &focus,
+            trigger,
+            move |this: &mut Self, open, window, cx| {
+                this.show_overlay(if open { Overlay::Filter } else { Overlay::None }, window, cx);
+            },
+            cx,
+        )
     }
 
     pub(super) fn remove_selected_move(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -866,6 +1033,36 @@ impl ShortcutsView {
     }
 }
 
+impl PanelHost for ShortcutsView {
+    fn render_panel(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let page = self.current_panel_page();
+        let state = PanelState {
+            page: &page,
+            selected: self.panel_selected,
+            scroll: &self.panel_scroll,
+            query: &self.panel_query,
+            focus: &self.panel_focus,
+            filter: self.is_filter_open(),
+        };
+        let captures = |field, cx: &mut Context<Self>| {
+            capture_nav(field, cx, Self::nav).capture_action(cx.listener(|this, _: &Enter, w, cx| {
+                this.confirm_panel(this.panel_selected, w, cx);
+                cx.stop_propagation();
+            }))
+        };
+        view_panel("shortcuts-action-panel", &state, captures, Self::confirm_panel, cx)
+            .on_action(cx.listener(|this, _: &Confirm, w, cx| {
+                this.confirm_panel(this.panel_selected, w, cx);
+                cx.stop_propagation();
+            }))
+            .on_action(cx.listener(|this, event: &Back, w, cx| {
+                this.back(event, w, cx);
+                cx.stop_propagation();
+            }))
+            .into_any_element()
+    }
+}
+
 impl Render for ShortcutsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let root = v_flex()
@@ -877,7 +1074,7 @@ impl Render for ShortcutsView {
             .on_action(cx.listener(|this, _: &ScreenCmdEnter, w, cx| this.enter(true, w, cx)))
             .on_action(cx.listener(|this, _: &RemoveMove, w, cx| this.remove_selected_move(w, cx)))
             .on_action(cx.listener(|_: &mut Self, _: &MoveShortcut, _, _| {}))
-            .on_action(cx.listener(|_: &mut Self, _: &OpenFilter, _, _| {}))
+            .on_action(cx.listener(Self::open_filter))
             .on_action(cx.listener(|_: &mut Self, _: &OpenActions, _, _| {}))
             .on_action(cx.listener(|this, _: &Rebuild, w, cx| this.refresh(w, cx)))
             .on_action(cx.listener(Self::back));

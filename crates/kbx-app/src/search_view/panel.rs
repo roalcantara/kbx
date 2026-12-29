@@ -2,15 +2,12 @@
 //! header's pill, both the `ui::action_panel` component in a GPUI Kit `Popover`, sharing one
 //! search field at their bottom.
 
-use std::rc::Rc;
-
 use gpui_kit::base::actions::Confirm;
 use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::{
-    Anchor, AnyElement, App, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Styled as _, Window, div,
+    Anchor, AnyElement, App, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement as _, Window,
 };
 use kbx_domain::search::tags_for_types;
 
@@ -22,8 +19,7 @@ use crate::actions::{
 use crate::catalog::Screen as CatalogScreen;
 use crate::keys::Back;
 use crate::navigator::{Overlay, Place};
-use crate::ui::action_panel::{OnRow, matches, panel};
-use crate::ui::design::{design, pt};
+use crate::ui::action_panel::{PanelHost, PanelState, focus_later, matches, popover, scroll_to_visible, view_panel};
 
 /// A section's label and its rows' (label, caps) pairs, for tests.
 pub type PanelSectionDetails = (Option<String>, Vec<(String, Option<String>)>);
@@ -132,15 +128,7 @@ impl SearchView {
         let page = self.current_page(cx);
         let visible = matches(&page.page, &self.panel_query.read(cx).value());
         self.panel_selected = pick(self.panel_selected, visible.len()).min(visible.len().saturating_sub(1));
-        if self.panel_selected == 0 {
-            self.panel_scroll.set_offset(gpui_kit::Point::default());
-        } else {
-            self.panel_scroll.scroll_to_item(crate::ui::action_panel::child_index(
-                &page.page,
-                &visible,
-                self.panel_selected,
-            ));
-        }
+        scroll_to_visible(&self.panel_scroll, &page.page, &visible, self.panel_selected);
         self.preview_selected_theme(cx);
         cx.notify();
     }
@@ -169,12 +157,7 @@ impl SearchView {
                 let focus = self.panel_focus.clone();
                 window.defer(cx, move |window, cx| focus.focus(window, cx));
             }
-            _ => {
-                let query = self.panel_query.clone();
-                window.defer(cx, move |window, cx| {
-                    query.update(cx, |input, cx| input.focus(window, cx));
-                });
-            }
+            _ => focus_later(&self.panel_query, window, cx),
         }
         self.select_panel_row(first, cx);
     }
@@ -329,9 +312,6 @@ impl SearchView {
         trigger: Button,
         cx: &mut Context<Self>,
     ) -> Popover {
-        let d = design();
-        let view = cx.entity().downgrade();
-        let on_change = view.clone();
         // The popover moves the keyboard to the handle it tracks when it opens, after this view's
         // own deferred focus, so it must track where the keys belong: the search field on a page
         // that has one (the root, the filter), the panel itself on a submenu, which has none.
@@ -341,51 +321,38 @@ impl SearchView {
         } else {
             self.panel_query.read(cx).focus_handle(cx)
         };
-        Popover::new(id)
-            .p_0()
-            .rounded(pt(d.rounded.popover))
-            .anchor(anchor)
-            .open(open)
-            .track_focus(&focus)
-            .on_open_change(move |open, window, cx| {
-                let next = if *open { overlay } else { Overlay::None };
-                let _ = on_change.update(cx, |this, cx| this.show_overlay(next, window, cx));
-            })
-            .trigger(trigger)
-            .content(move |_, window, cx| match view.upgrade() {
-                Some(entity) => entity.update(cx, |this, cx| this.render_panel(window, cx)),
-                None => div().into_any_element(),
-            })
-    }
-
-    fn render_panel(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let d = design();
-        let page = self.current_page(cx);
-        let visible = matches(&page.page, &self.panel_query.read(cx).value());
-        let width = if self.is_filter_open() {
-            d.components.panel.filter_width
-        } else {
-            d.components.panel.width
-        };
-        let view = cx.entity().downgrade();
-        let on_row: OnRow = Rc::new(move |ix, window, cx| {
-            let _ = view.update(cx, |this, cx| this.confirm(ix, false, window, cx));
-        });
-        let search = Self::nav_captures(div(), cx)
-            .child(Input::new(&self.panel_query).appearance(false).p_0())
-            .into_any_element();
-        panel(
-            &page.page,
-            &visible,
-            self.panel_selected,
-            &self.panel_scroll,
-            Some(search),
-            width,
-            &on_row,
+        popover(
+            id,
+            anchor,
+            open,
+            &focus,
+            trigger,
+            move |this: &mut Self, open, window, cx| {
+                this.show_overlay(if open { overlay } else { Overlay::None }, window, cx);
+            },
+            cx,
         )
-        .id("action-panel")
-        .key_context(crate::keys::PANEL_CONTEXT)
-        .track_focus(&self.panel_focus)
+    }
+}
+
+impl PanelHost for SearchView {
+    fn render_panel(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let page = self.current_page(cx);
+        let state = PanelState {
+            page: &page.page,
+            selected: self.panel_selected,
+            scroll: &self.panel_scroll,
+            query: &self.panel_query,
+            focus: &self.panel_focus,
+            filter: self.is_filter_open(),
+        };
+        view_panel(
+            "action-panel",
+            &state,
+            Self::nav_captures,
+            |this: &mut Self, ix, window, cx| this.confirm(ix, false, window, cx),
+            cx,
+        )
         // The panel handles its own keys, so they work on the submenus (no search field)
         // and never reach the popover's own `Confirm`/`Cancel`, which would toggle it shut.
         .on_action(cx.listener(|this, event: &Confirm, window, cx| {

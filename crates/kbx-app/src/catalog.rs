@@ -299,6 +299,7 @@ pub struct Messages {
     pub all_apps: String,
     pub in_front: String,
     pub active_now: String,
+    pub other_apps: String,
     pub free_keys: String,
     pub free_keys_with: String,
     pub free_none_left: String,

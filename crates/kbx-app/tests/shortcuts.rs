@@ -6,6 +6,8 @@
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 use std::{fs, thread};
 
@@ -234,6 +236,25 @@ fn enter_query(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppCont
     .unwrap();
     cx.executor().advance_clock(DEBOUNCE + Duration::from_millis(20));
     cx.run_until_parked();
+}
+
+/// ⌘P, `text`, ↵.
+fn choose_filter(window: AnyWindowHandle, text: &'static str, cx: &mut TestAppContext) {
+    send_key(window, "cmd-p", cx);
+    enter_query(window, text, cx);
+    send_key(window, "enter", cx);
+}
+
+/// Counts how often kbx hides instead of hiding it.
+fn count_hides(window: AnyWindowHandle, view: &Entity<ShortcutsView>, cx: &mut TestAppContext) -> Arc<AtomicUsize> {
+    let hides = Arc::new(AtomicUsize::new(0));
+    let count = hides.clone();
+    update_view(window, view, cx, |v, _, _| {
+        v.set_on_hide(move |_| {
+            count.fetch_add(1, Ordering::Relaxed);
+        });
+    });
+    hides
 }
 
 fn update_view(
@@ -860,17 +881,8 @@ fn enter_opens_and_closes_details(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn escape_closes_details_then_hides_kbx(cx: &mut TestAppContext) {
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
     let (_dir, window, view) = launch_cached(cx);
-    let hides = Arc::new(AtomicUsize::new(0));
-    let hides_cb = hides.clone();
-    update_view(window, &view, cx, |v, _, _| {
-        v.set_on_hide(move |_| {
-            hides_cb.fetch_add(1, Ordering::Relaxed);
-        });
-    });
+    let hides = count_hides(window, &view, cx);
 
     send_key(window, "enter", cx);
     assert!(cx.read(|cx| view.read(cx).is_showing_details()));
@@ -897,4 +909,149 @@ fn details_follow_the_selection(cx: &mut TestAppContext) {
     assert_ne!(cx.read(|cx| view.read(cx).selected()), first_sel);
     let second_sections = cx.read(|cx| view.read(cx).details_sections());
     assert_ne!(first_sections, second_sections);
+}
+
+#[gpui_kit::test]
+fn lists_all_apps_statuses_then_apps(cx: &mut TestAppContext) {
+    use kbx_app::shortcuts_view::filter::{self, RowLead};
+    use kbx_domain::outline::AppLine;
+
+    let (_dir, window, view) = launch_cached(cx);
+    let catalog = Catalog::default();
+
+    let (page, filters, list_apps, total_shortcuts) = cx.read(|cx| {
+        let v = view.read(cx);
+        let apps: Vec<AppLine> = v
+            .outline()
+            .lines
+            .iter()
+            .filter_map(|line| match line {
+                Line::App(app) => Some(app.clone()),
+                _ => None,
+            })
+            .collect();
+        let (page, filters) = filter::page(v.board(), &apps, v.filter(), &catalog.messages);
+        (page, filters, apps, v.board().entries().len())
+    });
+
+    let rows: Vec<_> = page.sections.iter().flat_map(|s| s.rows.iter()).collect();
+    assert_eq!(rows.len(), filters.len());
+
+    // First row: All Apps, checked, total count.
+    assert_eq!(rows[0].label, "All Apps");
+    assert_eq!(rows[0].count, Some(total_shortcuts));
+    assert!(rows[0].checked);
+    assert_eq!(filters[0], Filter::All);
+
+    // Next four rows: statuses in order, unchecked, with status leads and counts matching filtered results.
+    for (idx, status) in Status::ALL.into_iter().enumerate() {
+        let row = rows[1 + idx];
+        assert!(!row.checked);
+        assert_eq!(row.lead, Some(RowLead::Status(status)));
+        assert_eq!(filters[1 + idx], Filter::Status(status));
+        let counted = row.count.unwrap();
+
+        update_view(window, &view, cx, |v, window, cx| {
+            v.set_filter(Filter::Status(status), window, cx);
+        });
+        assert_eq!(
+            cx.read(|cx| view.read(cx).outline().results),
+            counted,
+            "choosing {status:?} must show exactly the shortcuts counted beside it"
+        );
+    }
+
+    // Remaining rows: apps in the list's exact order, unchecked, with counts matching AppLine.
+    let app_rows = &rows[5..];
+    let app_filters = &filters[5..];
+    assert_eq!(app_rows.len(), list_apps.len());
+    for ((row, flt), app) in app_rows.iter().zip(app_filters).zip(&list_apps) {
+        assert_eq!(row.label, app.app);
+        assert_eq!(row.count, Some(app.count));
+        assert!(!row.checked);
+        assert!(matches!(row.lead, Some(RowLead::AppIcon(_))));
+        assert_eq!(*flt, Filter::App(app.app.clone()));
+    }
+}
+
+#[gpui_kit::test]
+fn cmd_p_filters_by_an_app(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let hides = count_hides(window, &view, cx);
+
+    send_key(window, "cmd-p", cx);
+    assert!(cx.read(|cx| view.read(cx).is_filter_open()));
+
+    // Esc closes the filter first, without hiding kbx.
+    send_key(window, "escape", cx);
+    assert!(!cx.read(|cx| view.read(cx).is_filter_open()));
+    assert_eq!(hides.load(Ordering::Relaxed), 0);
+    assert_eq!(cx.read(|cx| view.read(cx).filter().clone()), Filter::All);
+
+    // Open filter, type "Finder", press Enter.
+    choose_filter(window, "Finder", cx);
+
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert!(!v.is_filter_open());
+        assert_eq!(v.filter(), &Filter::App("Finder".to_string()));
+        assert_eq!(v.filter_label(), "Finder");
+    });
+    let apps = app_states(&view, cx);
+    assert_eq!(apps.len(), 1);
+    assert_eq!(apps[0].0, "Finder");
+}
+
+#[gpui_kit::test]
+fn opens_on_all_apps_every_time(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+
+    choose_filter(window, "Finder", cx);
+    assert_eq!(
+        cx.read(|cx| view.read(cx).filter().clone()),
+        Filter::App("Finder".to_string())
+    );
+
+    update_view(window, &view, cx, |v, window, cx| {
+        v.shown(ghostty_seen(), window, cx);
+    });
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert_eq!(v.filter(), &Filter::All);
+        assert_eq!(v.filter_label(), "All Apps");
+    });
+}
+
+#[gpui_kit::test]
+fn free_keys_follow_the_filtered_app(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    enter_query(window, "cmd shift", cx);
+    cx.read(|cx| {
+        assert!(matches!(
+            view.read(cx).outline().lines.first(),
+            Some(Line::FreeHeading { app }) if app == "Ghostty"
+        ));
+    });
+
+    choose_filter(window, "Finder", cx);
+
+    cx.read(|cx| {
+        let v = view.read(cx);
+        let lines = &v.outline().lines;
+        assert!(
+            matches!(lines.first(), Some(Line::FreeHeading { app }) if app == "Finder"),
+            "expected Free Keys for Finder, got {:?}",
+            lines.first()
+        );
+        let shown: Vec<Keys> = lines
+            .iter()
+            .filter_map(|l| match l {
+                Line::Free(ks) => Some(ks.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        let mods = kbx_domain::find::Query::parse("cmd shift").only_modifiers().unwrap();
+        assert_eq!(shown, v.board().free("Finder", mods));
+    });
 }
