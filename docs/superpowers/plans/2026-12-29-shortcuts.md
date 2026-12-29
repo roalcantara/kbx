@@ -262,7 +262,7 @@ pub fn notes::read(yaml: &str, file: &Path) -> Result<Read, ReadError>;
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests**, one group per reader:
+- [x] **Step 1: Write the failing tests**, one group per reader:
   - `keyclash_drops_karabiner_and_bad_keys`: no shortcut has app `Karabiner-Elements`; the `double cmd` row is counted in `skipped == 1`.
   - `keyclash_refuses_another_schema`: the fixture with `schema_version` 2 is an error whose text contains `schema_version 2`.
   - `keyclash_marks_system_wide_and_defaults`: `works` and `guess` reach `system_wide` and `unread_default`; a menu row's `detail` is `"File"` for `"Ghostty › File › New Window"`.
@@ -271,10 +271,10 @@ pub fn notes::read(yaml: &str, file: &Path) -> Result<Read, ReadError>;
   - `neovim_reads_descriptions`: `Redo` on `ctrl+r`; app `neovim`.
   - `notes_read_lists_and_maps`: the `zsh` list, `macos` map and `raycast` section are read; the broken binding adds 1 to `skipped`; the slug becomes the name only when there is no `action`.
   - `broken_text_is_an_error`: `"not json"` and `"a: [b"` give `Err` in the JSON and YAML readers.
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-domain read::`. Expected: does not compile.
-- [ ] **Step 3: Implement** the types and readers. Keyclash's `detail` is a menu path only when `found_in` starts with `Menu`: the app and the item are cut off it. For `Config file` it is the `file`, and for the rest it is `defined_in`. A notes binding's keys come from `chord.macos`, else `chord`, else the item's own key. `zsh`'s app is `zsh`; other sections keep their section name (Task 4 maps it).
-- [ ] **Step 4: Run the tests**: PASS. Run the gate.
-- [ ] **Step 5: Commit** `feat(domain): Read shortcuts from the five sources`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-domain read::`. Expected: does not compile.
+- [x] **Step 3: Implement** the types and readers. Keyclash's `detail` is a menu path only when `found_in` starts with `Menu`: the app and the item are cut off it. For `Config file` it is the `file`, and for the rest it is `defined_in`. A notes binding's keys come from `chord.macos`, else `chord`, else the item's own key. `zsh`'s app is `zsh`; other sections keep their section name (Task 4 maps it).
+- [x] **Step 4: Run the tests**: PASS. Run the gate.
+- [x] **Step 5: Commit** `feat(domain): Read shortcuts from the five sources`.
 
 ### Task 4: Contexts and merging
 
