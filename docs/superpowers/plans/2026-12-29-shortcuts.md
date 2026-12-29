@@ -651,7 +651,7 @@ impl ShortcutsView {
 
 **Steps:**
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `shows_the_cache_before_any_source_answers`: with commands that sleep, the first frame lists the cached rows and the footer says `Refreshing…`.
   - `a_refresh_keeps_your_place`: with a search, a collapsed app and a selected shortcut, `apply` with a list that has a new row above leaves the search, the collapsed app and the selected shortcut (not its position) as they were.
   - `a_failed_source_keeps_its_rows`: `apply(Source::Keyclash, Err(Missing))` keeps the count, `status_text()` starts with `Keyclash Missing`, and a notice gives the reason; the same failure again gives no second notice; a success clears it. With two failures it starts with `2 Sources Failed`.
@@ -659,12 +659,12 @@ impl ShortcutsView {
   - `a_stale_scan_refreshes_when_shown`: older than an hour runs the sources; a fresh one does not.
   - `kbx_in_front_keeps_the_last_app`: `shown` with Ghostty, then with kbx's own bundle, then with no app: Ghostty stays first. An app without shortcuts starts with `fn layer`.
   - `showing_resets_the_view`: after collapsing an app and `shown`, all are expanded; the search stays; a new front app selects the first line, the same one keeps the selection.
-- [ ] **Step 2: Run** `cargo nextest run -p kbx-app --test shortcuts`. Expected: does not compile.
-- [ ] **Step 3: Implement loading.** Each source runs on the background executor; its result comes back through `apply`, which merges, rebuilds the board and saves the cache. The selection is kept as app, name and keys, and found again after a change. Icons load in the background; until then, and if one fails, the heading shows the Lucide `app-window` tile.
-- [ ] **Step 4: Switch the panel.** `panel::open` builds `ShortcutsView`, and the window's size comes from the `window` token. The hotkey's handler reads `front_app()` when the key is pressed, before `cx.activate`, and passes `Seen` to `shown`. Hiding on blur stays.
-- [ ] **Step 5: Log what was skipped**: under `kbx --trace`, one line per source with its count, its `skipped` and its time. No shortcut names.
-- [ ] **Step 6: Run the tests**: PASS. Run the gate.
-- [ ] **Step 7: Commit** `feat: Show every shortcut, the front app's first`.
+- [x] **Step 2: Run** `cargo nextest run -p kbx-app --test shortcuts`. Expected: does not compile.
+- [x] **Step 3: Implement loading.** Each source runs on the background executor; its result comes back through `apply`, which merges, rebuilds the board and saves the cache. The selection is kept as app, name and keys, and found again after a change. Icons load in the background; until then, and if one fails, the heading shows the Lucide `app-window` tile.
+- [x] **Step 4: Switch the panel.** `panel::open` builds `ShortcutsView`, and the window's size comes from the `window` token. The hotkey's handler reads `front_app()` when the key is pressed, before `cx.activate`, and passes `Seen` to `shown`. Hiding on blur stays.
+- [x] **Step 5: Log what was skipped**: under `kbx --trace`, one line per source with its count, its `skipped` and its time. No shortcut names.
+- [x] **Step 6: Run the tests**: PASS. Run the gate.
+- [x] **Step 7: Commit** `feat: Show every shortcut, the front app's first`.
 - [ ] **Step 8: OWNER CHECKPOINT.** Build with `cargo build --release`, then ask the owner to quit their kbx and run `target/release/kbx --trace`, or to let you run `mise run show`. To check: over Ghostty and over Finder the right app comes first; headings stick; icons load; the trace shows a keystroke drawn within 16 ms. Fix what they report in this task, in one more commit.
 
 ### Task 13: Details

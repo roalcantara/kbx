@@ -16,9 +16,10 @@ use gpui_kit::{
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::key_bindings;
-use crate::search_view::SearchView;
+use crate::mac;
+use crate::shortcuts_view::{Seen, ShortcutsView};
 use crate::trace;
-use crate::window_size::compact;
+use crate::ui::design::{design, pixels};
 
 /// How long a deactivation must last before the panel hides.
 const BLUR_SETTLE: Duration = Duration::from_millis(100);
@@ -32,6 +33,7 @@ pub fn hotkey() -> HotKey {
 /// The panel window: above other windows, centred, without a title bar.
 #[must_use]
 pub fn window_options(cx: &App) -> WindowOptions {
+    let w = &design().components.window;
     WindowOptions {
         kind: WindowKind::PopUp,
         titlebar: None,
@@ -39,7 +41,7 @@ pub fn window_options(cx: &App) -> WindowOptions {
             None,
             // The frame is in the platform's points and is fixed before the window has a rem
             // size; everything inside it is laid out in rems and follows the base font.
-            compact(),
+            gpui_kit::size(pixels(w.width), pixels(w.height)),
             cx,
         ))),
         is_movable: false,
@@ -73,9 +75,13 @@ pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Task<Resu
     cx.bind_keys(key_bindings(&catalog, cx));
     cx.set_activation_policy(ActivationPolicy::Accessory);
 
+    let initial_seen = Seen {
+        front: mac::front_app(),
+        running: mac::running_apps(),
+    };
     let opening = gpui_kit::open_window(window_options(cx), cx, {
         let catalog = catalog.clone();
-        move |window, cx| cx.new(|cx| SearchView::new(config, catalog, window, cx))
+        move |window, cx| cx.new(|cx| ShortcutsView::new(config, catalog, initial_seen, window, cx))
     });
     cx.spawn(async move |cx: &mut AsyncApp| {
         let (window, view) = opening.await.map_err(|error| PanelError(error.to_string()))?;
@@ -85,7 +91,13 @@ pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Task<Resu
 }
 
 /// Serves the open panel: the hotkey shows it, losing focus hides it, and `notices` appear in it.
-fn run(window: AnyWindowHandle, view: &Entity<SearchView>, catalog: &Catalog, mut notices: Vec<String>, cx: &mut App) {
+fn run(
+    window: AnyWindowHandle,
+    view: &Entity<ShortcutsView>,
+    catalog: &Catalog,
+    mut notices: Vec<String>,
+    cx: &mut App,
+) {
     let hide_on_blur = hide_on_blur(view, window, cx);
 
     // The manager must live on the main thread for the app's lifetime; the task below owns it.
@@ -104,13 +116,20 @@ fn run(window: AnyWindowHandle, view: &Entity<SearchView>, catalog: &Catalog, mu
             let _ = sender.unbounded_send(Instant::now());
         }
     }));
+    let view = view.clone();
     cx.spawn(async move |cx: &mut AsyncApp| {
         let _keep = (manager, hide_on_blur);
         while let Some(pressed) = presses.next().await {
             cx.update(|cx| {
+                // Read macOS's frontmost app BEFORE activating kbx itself.
+                let seen = Seen {
+                    front: mac::front_app(),
+                    running: mac::running_apps(),
+                };
                 cx.activate(true);
                 // The window lives as long as the app.
                 let _ = window.update(cx, |_, window, cx| {
+                    view.update(cx, |v, cx| v.shown(seen, window, cx));
                     window.activate_window();
                     trace::shown(pressed, window, cx);
                 });
@@ -133,7 +152,7 @@ fn register_hotkey() -> global_hotkey::Result<GlobalHotKeyManager> {
 }
 
 /// Hides the app whenever the panel window stops being the active one.
-fn hide_on_blur(view: &Entity<SearchView>, window: AnyWindowHandle, cx: &mut App) -> Option<Subscription> {
+fn hide_on_blur(view: &Entity<ShortcutsView>, window: AnyWindowHandle, cx: &mut App) -> Option<Subscription> {
     window
         .update(cx, |_, window, cx| {
             view.update(cx, |_, cx| {
@@ -144,12 +163,10 @@ fn hide_on_blur(view: &Entity<SearchView>, window: AnyWindowHandle, cx: &mut App
                     // Showing the app again after a hide delivers one stale deactivation before
                     // the activation it asked for. Hide only if the window is still inactive
                     // once that settles.
-                    cx.spawn_in(window, async move |view, cx| {
+                    cx.spawn_in(window, async move |_view, cx| {
                         cx.background_executor().timer(BLUR_SETTLE).await;
                         let _ = cx.update(|window, cx| {
                             if !window.is_window_active() {
-                                // A theme previewed but not kept goes back to the one in use.
-                                let _ = view.update(cx, |view, cx| view.cancel_theme_preview(cx));
                                 cx.hide();
                             }
                         });

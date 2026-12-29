@@ -3,10 +3,11 @@
 
 #![expect(clippy::unwrap_used, reason = "a fixture that cannot be built is a failed test")]
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+use std::collections::BTreeMap;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use std::{fs, thread};
 
 use futures::FutureExt as _;
 use gpui_kit::test::TestWindowExt as _;
@@ -14,6 +15,7 @@ use gpui_kit::{
     AnyWindowHandle, AppContext as _, Bounds, Context, Entity, Point, TestAppContext, Window, WindowBounds,
     WindowOptions, point, px, size,
 };
+use kbx_app::APP_ID;
 use kbx_app::catalog::Catalog;
 use kbx_app::config::Config;
 use kbx_app::keys::key_bindings;
@@ -24,7 +26,7 @@ use kbx_domain::keys::Keys;
 use kbx_domain::outline::{Filter, Line, Presence};
 use kbx_domain::plan::Plan;
 use kbx_domain::read;
-use kbx_domain::scan::Snapshot;
+use kbx_domain::scan::{ScanError, Snapshot};
 use kbx_domain::shortcut::{Shortcut, Source};
 
 fn fixtures_dir() -> PathBuf {
@@ -70,7 +72,60 @@ fn fixture_sources() -> BTreeMap<Source, Vec<Shortcut>> {
     ])
 }
 
-fn cached_config(home: &Path, with_cache: bool) -> Config {
+fn write_script(path: &Path, body: &str) {
+    fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+fn write_sources_config(home: &Path, keyclash: &Path, ghostty: &Path, nvim: &Path, hotkeys: &Path, notes: &Path) {
+    let prefs = home.join(".config/kbx/config.toml");
+    fs::create_dir_all(prefs.parent().unwrap()).unwrap();
+    fs::write(
+        prefs,
+        format!(
+            "keyclash_command = \"{}\"\nghostty_command = \"{}\"\nnvim_command = \"{}\"\nhotkeys_path = \"{}\"\nnotes_path = \"{}\"\n",
+            keyclash.display(),
+            ghostty.display(),
+            nvim.display(),
+            hotkeys.display(),
+            notes.display(),
+        ),
+    )
+    .unwrap();
+}
+
+fn fixture_script_config(home: &Path, with_cache: bool, sleep_secs: Option<&str>, count_file: Option<&Path>) -> Config {
+    let dir = fixtures_dir();
+    let bin = home.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let delay = sleep_secs.map_or_else(String::new, |s| format!("sleep {s}\n"));
+    let count = count_file.map_or_else(String::new, |p| format!("echo x >> \"{}\"\n", p.display()));
+
+    let keyclash = bin.join("keyclash");
+    write_script(
+        &keyclash,
+        &format!("{count}{delay}cat \"{}\"", dir.join("keyclash.json").display()),
+    );
+    let ghostty = bin.join("ghostty");
+    write_script(
+        &ghostty,
+        &format!("{delay}cat \"{}\"", dir.join("ghostty.txt").display()),
+    );
+    let nvim = bin.join("nvim");
+    write_script(
+        &nvim,
+        &format!("{delay}cp \"{}\" \"$KBX_OUT\"", dir.join("neovim.json").display()),
+    );
+
+    write_sources_config(
+        home,
+        &keyclash,
+        &ghostty,
+        &nvim,
+        &dir.join("hotkeys.json"),
+        &dir.join("shortcuts.yaml"),
+    );
+
     let config = Config::load(home, &home.join("data")).unwrap();
     if with_cache {
         Snapshot {
@@ -81,6 +136,35 @@ fn cached_config(home: &Path, with_cache: bool) -> Config {
         .unwrap();
     }
     config
+}
+
+fn cached_config(home: &Path, with_cache: bool) -> Config {
+    fixture_script_config(home, with_cache, None, None)
+}
+
+fn wait_refresh_done(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) {
+    for _ in 0..400 {
+        cx.run_until_parked();
+        if !cx.read(|cx| view.read(cx).is_refreshing()) {
+            return;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    panic!("refresh did not finish within 2 s");
+}
+
+fn collapse_second_app_and_pick_second_row(
+    window: AnyWindowHandle,
+    view: &Entity<ShortcutsView>,
+    cx: &mut TestAppContext,
+) -> String {
+    let second_app = app_states(view, cx)[1].0.clone();
+    update_view(window, view, cx, |v, window, cx| {
+        v.toggle_app_for_test(&second_app, window, cx);
+    });
+    send_key(window, "cmd-up", cx);
+    send_key(window, "down", cx);
+    second_app
 }
 
 fn ghostty_seen() -> Seen {
@@ -99,6 +183,7 @@ fn ghostty_seen() -> Seen {
 }
 
 fn launch_with(cx: &mut TestAppContext, config: Config) -> (AnyWindowHandle, Entity<ShortcutsView>) {
+    cx.executor().allow_parking();
     let seen = ghostty_seen();
     let catalog = Catalog::default();
     cx.update(|cx| {
@@ -123,6 +208,7 @@ fn launch_cached(cx: &mut TestAppContext) -> (tempfile::TempDir, AnyWindowHandle
     let dir = tempfile::tempdir().unwrap();
     let config = cached_config(dir.path(), true);
     let (window, view) = launch_with(cx, config);
+    wait_refresh_done(&view, cx);
     (dir, window, view)
 }
 
@@ -377,21 +463,23 @@ fn escape_closes_details_without_clearing_search(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn says_why_the_list_is_empty(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let empty_config = cached_config(dir.path(), false);
+    let bin = dir.path().join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let slow = bin.join("slow");
+    write_script(&slow, "sleep 0.3\nexit 1");
+    let missing = dir.path().join("missing");
+    write_sources_config(dir.path(), &slow, &slow, &slow, &missing, &missing);
+    let empty_config = Config::load(dir.path(), &dir.path().join("data")).unwrap();
     let (window, view) = launch_with(cx, empty_config);
 
-    update_view(window, &view, cx, |v, _, cx| {
-        v.set_loading_state_for_test(true, BTreeSet::new(), cx);
-    });
+    // 1. First start, no cache, sources running (real sleeping scripts).
     assert_eq!(
         cx.read(|cx| view.read(cx).empty_state()),
         Some(("Reading shortcuts…".to_string(), String::new()))
     );
+    wait_refresh_done(&view, cx);
 
-    let all_failed: BTreeSet<Source> = Source::ALL.into_iter().collect();
-    update_view(window, &view, cx, |v, _, cx| {
-        v.set_loading_state_for_test(false, all_failed, cx);
-    });
+    // 4. No shortcuts and every source failed (after all slow scripts exit 1 and missing files fail).
     assert_eq!(
         cx.read(|cx| view.read(cx).empty_state()),
         Some((
@@ -417,6 +505,7 @@ fn says_why_the_list_is_empty(cx: &mut TestAppContext) {
             "Select a shortcut and press ⌘E to move it.".to_string()
         ))
     );
+    let _ = window;
 }
 
 #[gpui_kit::test]
@@ -429,6 +518,7 @@ fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
     plan.save(&config.plan_file()).unwrap();
 
     let (window, view) = launch_with(cx, config);
+    wait_refresh_done(&view, cx);
 
     assert_eq!(
         cx.read(|cx| view.read(cx).footer_keys()),
@@ -463,4 +553,295 @@ fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
         cx.read(|cx| view.read(cx).footer_keys()),
         ["Add to Plan ↵", "Cancel esc"]
     );
+}
+
+#[gpui_kit::test]
+fn shows_the_cache_before_any_source_answers(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = fixture_script_config(dir.path(), true, Some("0.4"), None);
+    let (window, view) = launch_with(cx, config);
+
+    draw(window, cx);
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert!(v.is_refreshing(), "sources should still be sleeping");
+        assert!(v.status_text().starts_with("Refreshing…"), "{}", v.status_text());
+        assert!(v.outline().results > 0, "cached rows must show immediately");
+    });
+
+    // Typing filters the cached list before any sleeping source answers.
+    enter_query(window, "redo", cx);
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert!(v.is_refreshing(), "typing must not wait for sources");
+        let apps: Vec<&str> = v
+            .outline()
+            .lines
+            .iter()
+            .filter_map(|l| match l {
+                Line::App(a) => Some(a.app.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(apps, ["neovim"]);
+    });
+
+    wait_refresh_done(&view, cx);
+}
+
+#[gpui_kit::test]
+fn a_refresh_keeps_your_place(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+
+    enter_query(window, "ctrl", cx);
+    let second_app = collapse_second_app_and_pick_second_row(window, &view, cx);
+    send_key(window, "enter", cx); // open details pane
+
+    let before = cx.read(|cx| {
+        let v = view.read(cx);
+        let Line::Shortcut(ix) = v.outline().lines[v.selected().unwrap()] else {
+            panic!("expected shortcut selected");
+        };
+        let s = &v.board().entries()[ix].shortcut;
+        (s.app.clone(), s.name.clone(), s.keys.clone(), v.selected().unwrap())
+    });
+
+    // Apply a refreshed Ghostty source that inserts a brand-new matching shortcut above the selected one.
+    let mut updated = fixture_sources().remove(&Source::Ghostty).unwrap();
+    updated.insert(
+        0,
+        Shortcut {
+            app: "Ghostty".to_string(),
+            name: "AAA Fresh Ctrl Action".to_string(),
+            keys: Keys::parse("ctrl+z").unwrap(),
+            source: Source::Ghostty,
+            bundle: None,
+            group: None,
+            detail: None,
+            defined_in: None,
+            change: None,
+            id: None,
+            system_wide: false,
+            unread_default: false,
+            file: None,
+        },
+    );
+
+    update_view(window, &view, cx, |v, window, cx| {
+        v.apply(
+            Source::Ghostty,
+            Ok(read::Read {
+                shortcuts: updated,
+                skipped: 0,
+            }),
+            window,
+            cx,
+        );
+    });
+
+    let apps_after = app_states(&view, cx);
+    assert!(apps_after.iter().any(|(name, _, c)| name == &second_app && *c));
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert_eq!(v.query_text(), "ctrl");
+        assert_eq!(v.pane(), Pane::Details);
+        let Line::Shortcut(ix) = v.outline().lines[v.selected().unwrap()] else {
+            panic!("expected shortcut selected after refresh");
+        };
+        let s = &v.board().entries()[ix].shortcut;
+        assert_eq!((&s.app, &s.name, &s.keys), (&before.0, &before.1, &before.2));
+    });
+}
+
+fn apply_source(
+    window: AnyWindowHandle,
+    view: &Entity<ShortcutsView>,
+    source: Source,
+    result: Result<read::Read, ScanError>,
+    cx: &mut TestAppContext,
+) {
+    update_view(window, view, cx, |v, window, cx| v.apply(source, result, window, cx));
+}
+
+#[gpui_kit::test]
+fn a_failed_source_keeps_its_rows(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    let initial_count = cx.read(|cx| view.read(cx).outline().results);
+
+    apply_source(
+        window,
+        &view,
+        Source::Keyclash,
+        Err(ScanError::Missing("Keyclash".to_string())),
+        cx,
+    );
+    cx.read(|cx| {
+        let v = view.read(cx);
+        assert_eq!(v.outline().results, initial_count);
+        assert!(v.status_text().starts_with("Keyclash Missing"), "{}", v.status_text());
+        assert_eq!(v.notice_count(), 1);
+    });
+
+    // Same failure again must not emit a second notice.
+    apply_source(
+        window,
+        &view,
+        Source::Keyclash,
+        Err(ScanError::Missing("Keyclash".to_string())),
+        cx,
+    );
+    assert_eq!(cx.read(|cx| view.read(cx).notice_count()), 1);
+
+    // A second source failing changes the footer to "2 Sources Failed".
+    apply_source(
+        window,
+        &view,
+        Source::Ghostty,
+        Err(ScanError::Failed {
+            what: "Ghostty".to_string(),
+            why: "boom".to_string(),
+        }),
+        cx,
+    );
+    assert!(
+        cx.read(|cx| view.read(cx).status_text())
+            .starts_with("2 Sources Failed")
+    );
+
+    // Success clears both failures back to Ready.
+    let keyclash_rows = fixture_sources().remove(&Source::Keyclash).unwrap();
+    let ghostty_rows = fixture_sources().remove(&Source::Ghostty).unwrap();
+    update_view(window, &view, cx, |v, window, cx| {
+        v.apply(
+            Source::Keyclash,
+            Ok(read::Read {
+                shortcuts: keyclash_rows,
+                skipped: 0,
+            }),
+            window,
+            cx,
+        );
+        v.apply(
+            Source::Ghostty,
+            Ok(read::Read {
+                shortcuts: ghostty_rows,
+                skipped: 0,
+            }),
+            window,
+            cx,
+        );
+    });
+    assert!(cx.read(|cx| view.read(cx).status_text()).starts_with("Ready"));
+}
+
+#[gpui_kit::test]
+fn one_refresh_at_a_time(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let count_file = dir.path().join("keyclash.count");
+    let config = fixture_script_config(dir.path(), true, Some("0.2"), Some(&count_file));
+    let (window, view) = launch_with(cx, config);
+
+    // Startup already started one refresh; calling refresh again while running must be ignored.
+    update_view(window, &view, cx, |v, window, cx| {
+        v.refresh(window, cx);
+        v.refresh(window, cx);
+    });
+    wait_refresh_done(&view, cx);
+
+    let runs = fs::read_to_string(&count_file).unwrap().lines().count();
+    assert_eq!(runs, 1, "concurrent refresh requests must run keyclash only once");
+}
+
+#[gpui_kit::test]
+fn a_stale_scan_refreshes_when_shown(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let count_file = dir.path().join("keyclash.count");
+    let config = fixture_script_config(dir.path(), true, None, Some(&count_file));
+    let (window, view) = launch_with(cx, config);
+    wait_refresh_done(&view, cx);
+    assert_eq!(fs::read_to_string(&count_file).unwrap().lines().count(), 1);
+
+    // Fresh scan: shown() does not refresh.
+    update_view(window, &view, cx, |v, window, cx| {
+        v.shown(ghostty_seen(), window, cx);
+    });
+    wait_refresh_done(&view, cx);
+    assert_eq!(fs::read_to_string(&count_file).unwrap().lines().count(), 1);
+
+    // Stale scan (> 1 hour old): shown() triggers a refresh.
+    let two_hours_ago = SystemTime::now() - Duration::from_secs(7200);
+    update_view(window, &view, cx, |v, window, cx| {
+        v.set_scanned_at_for_test(Some(two_hours_ago));
+        v.shown(ghostty_seen(), window, cx);
+    });
+    wait_refresh_done(&view, cx);
+    assert_eq!(fs::read_to_string(&count_file).unwrap().lines().count(), 2);
+}
+
+#[gpui_kit::test]
+fn kbx_in_front_keeps_the_last_app(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    assert_eq!(app_states(&view, cx)[0].0, "Ghostty");
+
+    // Showing while kbx itself is in front keeps Ghostty first.
+    let kbx_seen = Seen {
+        front: Some(RunningApp {
+            name: "kbx".to_string(),
+            bundle: Some(APP_ID.to_string()),
+        }),
+        running: ghostty_seen().running,
+    };
+    update_view(window, &view, cx, |v, window, cx| v.shown(kbx_seen, window, cx));
+    assert_eq!(app_states(&view, cx)[0].0, "Ghostty");
+
+    // Showing with no known front app keeps Ghostty first.
+    let unknown_seen = Seen {
+        front: None,
+        running: ghostty_seen().running,
+    };
+    update_view(window, &view, cx, |v, window, cx| v.shown(unknown_seen, window, cx));
+    assert_eq!(app_states(&view, cx)[0].0, "Ghostty");
+
+    // Showing over an app with no known shortcuts starts with fn layer.
+    let calc_seen = Seen {
+        front: Some(RunningApp {
+            name: "Calculator".to_string(),
+            bundle: Some("com.apple.calculator".to_string()),
+        }),
+        running: ghostty_seen().running,
+    };
+    update_view(window, &view, cx, |v, window, cx| v.shown(calc_seen, window, cx));
+    assert_eq!(app_states(&view, cx)[0].0, "fn layer");
+}
+
+#[gpui_kit::test]
+fn showing_resets_the_view(cx: &mut TestAppContext) {
+    let (_dir, window, view) = launch_cached(cx);
+    enter_query(window, "cmd", cx);
+    let _ = collapse_second_app_and_pick_second_row(window, &view, cx);
+    let kept_selection = cx.read(|cx| view.read(cx).selected());
+    assert!(app_states(&view, cx).iter().any(|(_, _, c)| *c));
+
+    // Same front app: expands all, keeps search and selection.
+    update_view(window, &view, cx, |v, window, cx| {
+        v.shown(ghostty_seen(), window, cx);
+    });
+    assert!(app_states(&view, cx).iter().all(|(_, _, c)| !*c));
+    assert_eq!(cx.read(|cx| view.read(cx).query_text().to_string()), "cmd");
+    assert_eq!(cx.read(|cx| view.read(cx).selected()), kept_selection);
+
+    // Different front app: selects first line.
+    let finder_seen = Seen {
+        front: Some(RunningApp {
+            name: "Finder".to_string(),
+            bundle: Some("com.apple.finder".to_string()),
+        }),
+        running: ghostty_seen().running,
+    };
+    update_view(window, &view, cx, |v, window, cx| {
+        v.shown(finder_seen, window, cx);
+    });
+    assert_eq!(app_states(&view, cx)[0].0, "Finder");
+    let first = cx.read(|cx| view.read(cx).outline().step(None, 0));
+    assert_eq!(cx.read(|cx| view.read(cx).selected()), first);
 }

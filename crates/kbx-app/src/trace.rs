@@ -9,7 +9,7 @@
 //! kbx trace: keystroke 161.0..169.3 ms (settle 3.1..11.4 ms)
 //! ```
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{App, Global, Window};
 
@@ -39,6 +39,25 @@ pub fn shown(pressed: Instant, window: &Window, cx: &App) {
         after_paint(window, move |drawn, presented| {
             log(&format!("show {}", range(pressed, drawn, presented)));
         });
+    }
+}
+
+/// Logs one shortcut source's scan result under `--trace`: count, skipped entries, and elapsed time.
+/// Never logs shortcut names.
+pub fn source(name: &str, count: usize, skipped: usize, elapsed: Duration, cx: &App) {
+    if cx.has_global::<Tracing>() {
+        let ms = elapsed.as_secs_f64() * 1000.;
+        log(&format!(
+            "source {name}: {count} shortcuts, {skipped} skipped ({ms:.1} ms)"
+        ));
+    }
+}
+
+/// Logs one shortcut source's scan failure under `--trace`, without shortcut names.
+pub fn source_failed(name: &str, elapsed: Duration, cx: &App) {
+    if cx.has_global::<Tracing>() {
+        let ms = elapsed.as_secs_f64() * 1000.;
+        log(&format!("source {name}: failed ({ms:.1} ms)"));
     }
 }
 

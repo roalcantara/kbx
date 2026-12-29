@@ -1,11 +1,14 @@
-//! The shortcuts panel root view: cached shortcuts grouped by app, live search, collapse/expand,
-//! sticky app headings, and keyboard navigation.
+//! The shortcuts panel root view: cached shortcuts grouped by app, background source loading,
+//! live search, collapse/expand, sticky app headings, and keyboard navigation.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 
+use futures::StreamExt as _;
+use futures::channel::mpsc;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{VirtualListScrollHandle, WindowExt as _, v_flex};
 use gpui_kit::{
@@ -19,20 +22,22 @@ use kbx_domain::keys::Keys;
 use kbx_domain::merge::merge;
 use kbx_domain::outline::{Filter, Line, Outline};
 use kbx_domain::plan::Plan;
-use kbx_domain::scan::Snapshot;
+use kbx_domain::read::Read;
+use kbx_domain::scan::{LIMIT, ScanError, Snapshot, read as scan_read};
 use kbx_domain::shortcut::{Shortcut, Source};
 
 mod footer;
 mod header;
 mod list;
 
+use crate::APP_ID;
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::keys::{
     Back, Collapse, CollapseAll, MoveShortcut, Nav, OpenActions, OpenFilter, Rebuild, RemoveMove, SHORTCUTS_CONTEXT,
     ScreenCmdEnter, ScreenEnter, bind_nav,
 };
-use crate::mac::RunningApp;
+use crate::mac::{self, RunningApp};
 use crate::trace;
 use crate::ui::app_heading::AppIcon;
 use crate::ui::design::{design, panel_frame, pixels};
@@ -75,13 +80,29 @@ pub enum Overlay {
     Themes,
 }
 
-/// Why one source failed in the most recent refresh (populated in Task 12).
+/// Why one source failed in the most recent refresh.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SourceFailure {
     /// The source command or file was missing.
     Missing,
     /// The source failed with a reason.
     Failed(String),
+}
+
+/// Stable identity of the selected line, preserved across background refreshes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Anchor {
+    Shortcut { app: String, name: String, keys: Keys },
+    App(String),
+    NotFound { app: String, name: String, from: Keys },
+}
+
+/// Message sent from a background source thread to the main-thread view.
+struct SourceUpdate {
+    source: Source,
+    result: Result<Read, ScanError>,
+    elapsed: Duration,
+    installed: Option<BTreeSet<String>>,
 }
 
 /// The shortcuts panel root view.
@@ -94,6 +115,7 @@ pub struct ShortcutsView {
     front: Option<String>,
     running: Vec<String>,
     bundles: HashMap<String, String>,
+    icons_requested: BTreeSet<String>,
     board: Board,
     query_text: String,
     query: Query,
@@ -107,12 +129,16 @@ pub struct ShortcutsView {
     pane: Pane,
     move_candidate: Option<Keys>,
     overlay: Overlay,
-    refreshing: bool,
+    in_flight: usize,
     failures: BTreeMap<Source, SourceFailure>,
+    last_failure_notice: BTreeMap<Source, String>,
+    notice_count: usize,
     query_input: Entity<InputState>,
     focus: FocusHandle,
     scroll_handle: VirtualListScrollHandle,
     debounce_task: Option<Task<()>>,
+    refresh_task: Option<Task<()>>,
+    icon_task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -124,12 +150,14 @@ impl std::fmt::Debug for ShortcutsView {
             .field("pane", &self.pane)
             .field("overlay", &self.overlay)
             .field("selected", &self.selected)
+            .field("in_flight", &self.in_flight)
             .finish_non_exhaustive()
     }
 }
 
 impl ShortcutsView {
-    /// Opens the shortcuts view on the cached snapshot and saved plan, with `seen` as the active desktop context.
+    /// Opens the shortcuts view on the cached snapshot and saved plan, with `seen` as the active
+    /// desktop context, and starts refreshing the five sources in the background.
     pub fn new(config: Config, catalog: Catalog, seen: Seen, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let placeholder = catalog.messages.search_shortcuts.clone();
         let catalog = Rc::new(catalog);
@@ -143,16 +171,16 @@ impl ShortcutsView {
         query_input.update(cx, |input, cx| input.focus(window, cx));
         let input_sub = cx.subscribe_in(&query_input, window, Self::on_query_input_event);
 
-        let installed = BTreeSet::new();
         let mut view = Self {
             config,
             catalog: catalog.clone(),
             snapshot,
             plan,
-            installed,
+            installed: BTreeSet::new(),
             front: None,
             running: Vec::new(),
             bundles: HashMap::new(),
+            icons_requested: BTreeSet::new(),
             board: Board::new(Vec::new(), catalog.contexts.clone(), &Plan::default(), None),
             query_text: String::new(),
             query: Query::default(),
@@ -166,18 +194,172 @@ impl ShortcutsView {
             pane: Pane::None,
             move_candidate: None,
             overlay: Overlay::None,
-            refreshing: false,
+            in_flight: 0,
             failures: BTreeMap::new(),
+            last_failure_notice: BTreeMap::new(),
+            notice_count: 0,
             query_input,
             focus: cx.focus_handle(),
             scroll_handle: VirtualListScrollHandle::new(),
             debounce_task: None,
+            refresh_task: None,
+            icon_task: None,
             _subscriptions: vec![input_sub],
         };
         view.rebuild_with_seen(Some(seen));
         view.rebuild_outline();
         view.selected = view.outline.step(None, 0);
+        view.load_missing_icons(window, cx);
+        view.refresh(window, cx);
         view
+    }
+
+    /// Called each time kbx is shown (⌥K): resets the filter, expands every app, closes panels,
+    /// keeps the search/details/move, updates the front/running apps (ignoring kbx itself or
+    /// unknown), and refreshes if the last scan is older than an hour.
+    pub fn shown(&mut self, seen: Seen, window: &mut Window, cx: &mut Context<Self>) {
+        let prev_front = self.front.clone();
+        let anchor = self.selection_anchor();
+
+        self.filter = Filter::All;
+        self.collapsed.clear();
+        self.overlay = Overlay::None;
+
+        self.rebuild_with_seen(Some(seen));
+        self.rebuild_outline();
+
+        if self.front == prev_front {
+            self.restore_selection(anchor);
+        } else {
+            self.selected = self.outline.step(None, 0);
+            self.scroll_handle.set_offset(Point::default());
+        }
+
+        self.query_input.update(cx, |input, cx| input.focus(window, cx));
+        self.load_missing_icons(window, cx);
+        if self.snapshot.is_stale(SystemTime::now()) {
+            self.refresh(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Starts scanning all five sources off the main thread. Ignored if a refresh is already running.
+    pub fn refresh(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.in_flight > 0 {
+            return;
+        }
+        self.in_flight = Source::ALL.len();
+        cx.notify();
+
+        let places = self.config.places();
+        let folders = mac::application_folders();
+        let (tx, mut rx) = mpsc::unbounded::<SourceUpdate>();
+
+        for source in Source::ALL {
+            let tx = tx.clone();
+            let places = places.clone();
+            let folders = (source == Source::Notes).then(|| folders.clone());
+            thread::spawn(move || {
+                let start = Instant::now();
+                let installed = folders.map(|f| mac::installed_apps(&f));
+                let result = scan_read(source, &places, LIMIT);
+                let _ = tx.unbounded_send(SourceUpdate {
+                    source,
+                    result,
+                    elapsed: start.elapsed(),
+                    installed,
+                });
+            });
+        }
+        drop(tx);
+
+        self.refresh_task = Some(cx.spawn_in(window, async move |view, cx| {
+            while let Some(update) = rx.next().await {
+                let _ = view.update_in(cx, |this, window, cx| {
+                    if let Some(installed) = update.installed {
+                        this.installed = installed;
+                    }
+                    match &update.result {
+                        Ok(read) => {
+                            trace::source(
+                                update.source.label(),
+                                read.shortcuts.len(),
+                                read.skipped,
+                                update.elapsed,
+                                cx,
+                            );
+                        }
+                        Err(_) => {
+                            trace::source_failed(update.source.label(), update.elapsed, cx);
+                        }
+                    }
+                    this.apply(update.source, update.result, window, cx);
+                });
+            }
+        }));
+    }
+
+    /// Applies one source's scan result: keeps previous rows on error, deduplicates failure notices,
+    /// rebuilds the board and outline while keeping the selected shortcut, search, collapsed apps,
+    /// and open pane intact.
+    pub fn apply(
+        &mut self,
+        source: Source,
+        result: Result<Read, ScanError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.in_flight = self.in_flight.saturating_sub(1);
+        match result {
+            Ok(read) => {
+                self.failures.remove(&source);
+                self.last_failure_notice.remove(&source);
+                self.snapshot.sources.insert(source, read.shortcuts);
+                self.snapshot.scanned_at = Some(SystemTime::now());
+                let _ = self.snapshot.save(&self.config.cache_file());
+
+                let anchor = self.selection_anchor();
+                self.rebuild_with_seen(None);
+                if self.in_flight == 0 && self.failures.is_empty() {
+                    let shortcuts: Vec<Shortcut> = self.board.entries().iter().map(|e| e.shortcut.clone()).collect();
+                    let before = self.plan.clone();
+                    self.plan.settle(&shortcuts);
+                    if self.plan != before {
+                        let _ = self.plan.save(&self.config.plan_file());
+                        self.rebuild_with_seen(None);
+                    }
+                }
+                self.rebuild_outline();
+                self.restore_selection(anchor);
+                self.load_missing_icons(window, cx);
+            }
+            Err(error) => {
+                let failure = match &error {
+                    ScanError::Missing(_) => SourceFailure::Missing,
+                    ScanError::TimedOut(_) | ScanError::Failed { .. } => SourceFailure::Failed(error.to_string()),
+                };
+                self.failures.insert(source, failure);
+                let reason = error.to_string();
+                if self.last_failure_notice.get(&source) != Some(&reason) {
+                    self.last_failure_notice.insert(source, reason.clone());
+                    self.notice_count += 1;
+                    window.push_notification(reason, cx);
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// Whether a background source refresh is currently running.
+    #[must_use]
+    pub fn is_refreshing(&self) -> bool {
+        self.in_flight > 0
+    }
+
+    /// The current evaluated board of shortcuts.
+    #[must_use]
+    pub fn board(&self) -> &Board {
+        &self.board
     }
 
     /// The current flat outline of lines.
@@ -190,6 +372,12 @@ impl ShortcutsView {
     #[must_use]
     pub fn selected(&self) -> Option<usize> {
         self.selected
+    }
+
+    /// How many distinct failure notices have been raised (for tests).
+    #[must_use]
+    pub fn notice_count(&self) -> usize {
+        self.notice_count
     }
 
     /// The heading line currently pinned over the top of the scrolled list, if any.
@@ -242,18 +430,67 @@ impl ShortcutsView {
         cx.notify();
     }
 
-    /// Sets loading/failure state directly for tests until Task 12 drives refreshes.
-    pub fn set_loading_state_for_test(&mut self, refreshing: bool, failed: BTreeSet<Source>, cx: &mut Context<Self>) {
-        self.refreshing = refreshing;
-        self.failures = failed.into_iter().map(|s| (s, SourceFailure::Missing)).collect();
-        cx.notify();
-    }
-
     /// Sets pane state directly for tests until Tasks 13 and 16 wire the panes.
     pub fn set_pane_for_test(&mut self, pane: Pane, candidate: Option<Keys>, cx: &mut Context<Self>) {
         self.pane = pane;
         self.move_candidate = candidate;
         cx.notify();
+    }
+
+    /// Sets the cached scan timestamp directly for staleness tests.
+    pub fn set_scanned_at_for_test(&mut self, scanned_at: Option<SystemTime>) {
+        self.snapshot.scanned_at = scanned_at;
+    }
+
+    /// Toggles collapse for `app` (exposed for UI integration tests).
+    pub fn toggle_app_for_test(&mut self, app: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle_app(app, window, cx);
+    }
+
+    fn selection_anchor(&self) -> Option<Anchor> {
+        let ix = self.selected?;
+        match self.outline.lines.get(ix)? {
+            Line::Shortcut(entry_idx) => {
+                let s = &self.board.entries()[*entry_idx].shortcut;
+                Some(Anchor::Shortcut {
+                    app: s.app.clone(),
+                    name: s.name.clone(),
+                    keys: s.keys.clone(),
+                })
+            }
+            Line::App(app) => Some(Anchor::App(app.app.clone())),
+            Line::NotFound(m) => Some(Anchor::NotFound {
+                app: m.app.clone(),
+                name: m.name.clone(),
+                from: m.from.clone(),
+            }),
+            _ => None,
+        }
+    }
+
+    fn restore_selection(&mut self, anchor: Option<Anchor>) {
+        let found =
+            anchor.and_then(|a| match a {
+                Anchor::Shortcut { app, name, keys } => self.outline.lines.iter().position(|line| {
+                    matches!(line, Line::Shortcut(idx) if {
+                        let s = &self.board.entries()[*idx].shortcut;
+                        s.app == app && s.name == name && s.keys == keys
+                    })
+                }),
+                Anchor::App(app) => self
+                    .outline
+                    .lines
+                    .iter()
+                    .position(|line| matches!(line, Line::App(a) if a.app == app && a.collapsed)),
+                Anchor::NotFound { app, name, from } => self.outline.lines.iter().position(
+                    |line| matches!(line, Line::NotFound(m) if m.app == app && m.name == name && m.from == from),
+                ),
+            });
+        self.selected = found.or_else(|| self.outline.step(None, 0));
+    }
+
+    fn is_self_app(app: &RunningApp) -> bool {
+        app.bundle.as_deref() == Some(APP_ID) || app.name.eq_ignore_ascii_case("kbx")
     }
 
     /// Merges the cached sources into a fresh [`Board`], resolving `seen` against the merged shortcuts.
@@ -268,16 +505,17 @@ impl ShortcutsView {
         }
         if let Some(seen) = seen {
             let contexts = &self.catalog.contexts;
-            self.front = seen.front.as_ref().map(|app| {
-                let name = app_of(&merged, contexts, &app.name, app.bundle.as_deref());
-                if let Some(bundle) = &app.bundle {
+            if let Some(front) = seen.front.as_ref().filter(|app| !Self::is_self_app(app)) {
+                let name = app_of(&merged, contexts, &front.name, front.bundle.as_deref());
+                if let Some(bundle) = &front.bundle {
                     self.bundles.insert(name.clone(), bundle.clone());
                 }
-                name
-            });
+                self.front = Some(name);
+            }
             self.running = seen
                 .running
                 .into_iter()
+                .filter(|app| !Self::is_self_app(app))
                 .map(|app| {
                     let name = app_of(&merged, contexts, &app.name, app.bundle.as_deref());
                     if let Some(bundle) = app.bundle {
@@ -288,6 +526,40 @@ impl ShortcutsView {
                 .collect();
         }
         self.board = Board::new(merged, self.catalog.contexts.clone(), &self.plan, self.front.as_deref());
+    }
+
+    fn load_missing_icons(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let icons_dir = self.config.icons_dir();
+        let mut pending = Vec::new();
+        for (app, bundle) in &self.bundles {
+            if self.catalog.contexts.icons.contains_key(app) {
+                continue;
+            }
+            if self.icons_requested.contains(bundle) {
+                continue;
+            }
+            if icons_dir.join(format!("{bundle}.png")).is_file() {
+                continue;
+            }
+            self.icons_requested.insert(bundle.clone());
+            pending.push(bundle.clone());
+        }
+        if pending.is_empty() {
+            return;
+        }
+        let (tx, mut rx) = mpsc::unbounded::<()>();
+        thread::spawn(move || {
+            for bundle in pending {
+                if mac::icon(&bundle, &icons_dir).is_some() {
+                    let _ = tx.unbounded_send(());
+                }
+            }
+        });
+        self.icon_task = Some(cx.spawn_in(window, async move |view, cx| {
+            while rx.next().await.is_some() {
+                let _ = view.update(cx, |_, cx| cx.notify());
+            }
+        }));
     }
 
     /// Rebuilds the flat [`Outline`] and precomputed virtual-list row heights and offsets.
@@ -330,7 +602,7 @@ impl ShortcutsView {
             .get(app)
             .map(|bundle| self.config.icons_dir().join(format!("{bundle}.png")))
             .filter(|path| path.is_file());
-        AppIcon::resolve(app, cached, glyph)
+        AppIcon::resolve(cached, glyph)
     }
 
     fn select(&mut self, index: Option<usize>, cx: &mut Context<Self>) {
@@ -391,7 +663,6 @@ impl ShortcutsView {
         if collapsed {
             return Some(heading);
         }
-        // Select the first shortcut under this heading.
         for (ix, line) in self.outline.lines.iter().enumerate().skip(heading + 1) {
             match line {
                 Line::Shortcut(_) => return Some(ix),
@@ -523,13 +794,13 @@ impl ShortcutsView {
     fn schedule_search(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
         self.debounce_task = Some(cx.spawn_in(window, async move |view, cx| {
             cx.background_executor().timer(DEBOUNCE).await;
-            let _ = view.update(cx, |this, cx| {
-                this.apply_query(text, cx);
+            let _ = view.update_in(cx, |this, window, cx| {
+                this.apply_query(text, window, cx);
             });
         }));
     }
 
-    fn apply_query(&mut self, text: String, cx: &mut Context<Self>) {
+    fn apply_query(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
         if text == self.query_text {
             return;
         }
@@ -539,6 +810,7 @@ impl ShortcutsView {
         self.rebuild_outline();
         self.selected = self.outline.step(None, 0);
         self.scroll_handle.set_offset(Point::default());
+        trace::searched(window, cx);
         cx.notify();
     }
 
@@ -550,7 +822,7 @@ impl ShortcutsView {
         }
         let m = &self.catalog.messages;
         if self.board.entries().is_empty() {
-            if self.refreshing {
+            if self.is_refreshing() {
                 return Some((m.empty_reading_title.clone(), String::new()));
             }
             if self.failures.len() == Source::ALL.len() {
@@ -577,7 +849,7 @@ impl Render for ShortcutsView {
             .on_action(cx.listener(|_: &mut Self, _: &MoveShortcut, _, _| {}))
             .on_action(cx.listener(|_: &mut Self, _: &OpenFilter, _, _| {}))
             .on_action(cx.listener(|_: &mut Self, _: &OpenActions, _, _| {}))
-            .on_action(cx.listener(|_: &mut Self, _: &Rebuild, _, _| {}))
+            .on_action(cx.listener(|this, _: &Rebuild, w, cx| this.refresh(w, cx)))
             .on_action(cx.listener(Self::back));
         panel_frame(
             bind_nav(root, cx, Self::nav),

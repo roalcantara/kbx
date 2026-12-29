@@ -28,74 +28,58 @@ pub enum AppIcon {
     Image(PathBuf),
     /// Bundled Lucide icon on a mauve tile (e.g. zsh, neovim, fn layer, macOS, Raycast).
     Glyph(String),
-    /// Fallback first-letter tile when no app icon is cached.
-    Initial(String),
+    /// Fallback `app-window` Lucide tile until the real icon loads or if extraction fails.
+    Fallback,
 }
 
 impl AppIcon {
-    /// Builds an [`AppIcon`] from a cached PNG path, a catalog glyph name, or the app's initial.
+    /// Builds an [`AppIcon`] from a cached PNG path, a catalog glyph name, or the fallback tile.
     #[must_use]
-    pub fn resolve(app: &str, cached: Option<PathBuf>, glyph: Option<&str>) -> Self {
+    pub fn resolve(cached: Option<PathBuf>, glyph: Option<&str>) -> Self {
         if let Some(icon) = glyph {
             return Self::Glyph(icon.to_string());
         }
         if let Some(path) = cached {
             return Self::Image(path);
         }
-        Self::Initial(initial_of(app))
+        Self::Fallback
     }
 
     /// Draws the icon in a `box_size` square, with a Lucide glyph of `glyph_size`.
     #[must_use]
-    pub fn into_element(self, app_name: &str, box_size: f32, glyph_size: f32) -> AnyElement {
+    pub fn into_element(self, box_size: f32, glyph_size: f32) -> AnyElement {
         let d = design();
-        let fallback_letter = initial_of(app_name);
         match self {
             Self::Image(path) => img(path)
                 .flex_none()
                 .size(pt(box_size))
                 .rounded(pt(d.rounded.tile))
-                .with_fallback(move || initial_tile(&fallback_letter, box_size).into_any_element())
+                .with_fallback(move || {
+                    tinted_tile("app-window", d.colors.blue, box_size, glyph_size).into_any_element()
+                })
                 .into_any_element(),
-            Self::Glyph(icon) => div()
-                .flex_none()
-                .size(pt(box_size))
-                .rounded(pt(d.rounded.tile))
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(d.colors.mauve.opacity(d.components.tile.alpha))
-                .child(
-                    svg()
-                        .path(format!("icons/{icon}.svg"))
-                        .size(pt(glyph_size))
-                        .text_color(d.colors.mauve),
-                )
-                .into_any_element(),
-            Self::Initial(letter) => initial_tile(&letter, box_size).into_any_element(),
+            Self::Glyph(icon) => tinted_tile(&icon, d.colors.mauve, box_size, glyph_size).into_any_element(),
+            Self::Fallback => tinted_tile("app-window", d.colors.blue, box_size, glyph_size).into_any_element(),
         }
     }
 }
 
-fn initial_of(app: &str) -> String {
-    app.chars()
-        .next()
-        .map_or_else(String::new, |ch| ch.to_uppercase().collect())
-}
-
-fn initial_tile(letter: &str, size: f32) -> impl IntoElement {
+fn tinted_tile(icon: &str, tint: gpui_kit::Hsla, box_size: f32, glyph_size: f32) -> impl IntoElement {
     let d = design();
     div()
         .flex_none()
-        .size(pt(size))
+        .size(pt(box_size))
         .rounded(pt(d.rounded.tile))
         .flex()
         .items_center()
         .justify_center()
-        .bg(d.colors.blue.opacity(d.components.tile.alpha))
-        .text_color(d.colors.blue)
-        .text_role(&d.typography.roles.chip)
-        .child(letter.to_string())
+        .bg(tint.opacity(d.components.tile.alpha))
+        .child(
+            svg()
+                .path(format!("icons/{icon}.svg"))
+                .size(pt(glyph_size))
+                .text_color(tint),
+        )
 }
 
 /// Shared horizontal band for app and Free Keys headings: 32 pt tall, 8 pt gap, 12 pt side padding, 6 pt radius.
@@ -198,9 +182,7 @@ impl RenderOnce for AppHeading {
             Presence::ActiveNow => Some(self.messages.active_now.clone()),
             Presence::Running | Presence::NotRunning => None,
         };
-        let icon_el = self
-            .icon
-            .into_element(&self.line.app, s.app_icon, d.components.tile.small_icon);
+        let icon_el = self.icon.into_element(s.app_icon, d.components.tile.small_icon);
         let totals: Vec<(Status, usize)> = Status::ALL
             .into_iter()
             .enumerate()
@@ -274,8 +256,9 @@ mod tests {
     use crate::assets::has_icon;
 
     #[test]
-    fn chevron_icons_are_bundled() {
+    fn chevron_and_fallback_icons_are_bundled() {
         assert!(has_icon("chevron-down"));
         assert!(has_icon("chevron-right"));
+        assert!(has_icon("app-window"));
     }
 }

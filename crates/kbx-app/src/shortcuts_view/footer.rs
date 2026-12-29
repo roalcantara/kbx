@@ -5,7 +5,7 @@ use gpui_kit::{AnyElement, Context, IntoElement, ParentElement as _, SharedStrin
 use kbx_domain::board::Status;
 use kbx_domain::outline::{Filter, Line};
 
-use super::{Pane, ShortcutsView};
+use super::{Pane, ShortcutsView, SourceFailure};
 use crate::catalog::fill;
 use crate::ui::footer::{Dot, footer, key_item, status};
 use crate::ui::header::plain_button;
@@ -21,8 +21,18 @@ impl ShortcutsView {
 
     fn status_parts(&self) -> (String, String) {
         let m = &self.catalog.messages;
-        let word = if self.refreshing {
+        let word = if self.is_refreshing() {
             m.refreshing_status.clone()
+        } else if self.failures.len() == 1
+            && let Some((source, kind)) = self.failures.iter().next()
+        {
+            let template = match kind {
+                SourceFailure::Missing => &m.source_missing,
+                SourceFailure::Failed(_) => &m.source_failed,
+            };
+            fill(template, &[("source", source.label())])
+        } else if self.failures.len() > 1 {
+            fill(&m.sources_failed, &[("count", &self.failures.len().to_string())])
         } else {
             m.ready.clone()
         };
@@ -96,10 +106,14 @@ impl ShortcutsView {
 
     pub(super) fn render_footer(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let (word, count) = self.status_parts();
-        let dot = if self.refreshing {
+        let dot = if self.is_refreshing() {
             Dot::Busy
-        } else if self.board.entries().is_empty() && !self.failures.is_empty() {
-            Dot::Off
+        } else if !self.failures.is_empty() {
+            if self.board.entries().is_empty() {
+                Dot::Off
+            } else {
+                Dot::Busy
+            }
         } else {
             Dot::Ready
         };
