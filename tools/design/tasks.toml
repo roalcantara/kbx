@@ -325,7 +325,7 @@ const visible = () => run([probe, 'windows', 'kbx']).includes('onscreen=true lay
 const guard = () => {
   if (!visible()) throw new Error('the panel is not on screen: no key was sent, so that none reaches another app')
 }
-// Virtual key codes (US layout): A 0, E 14, P 35, Return 36, . 47, Delete 51.
+// Virtual key codes (US layout): E 14, P 35, Return 36, . 47, Down 125.
 const key = (code: number, mods = '') => {
   guard()
   run([probe, 'key', String(code), ...(mods ? [mods] : [])])
@@ -336,11 +336,9 @@ const type = (text: string) => {
   run([probe, 'type', text])
   sleep(500)
 }
-const clear = () => { key(0, 'cmd'); key(51) }
 
 const seen = new Map<string, string>()
 const capture = (name: string) => {
-  run([probe, 'park']) // a pointer over the panel would draw a hover fill
   sleep(700)
   guard()
   const file = resolve(out, `${name}.png`)
@@ -353,6 +351,7 @@ const capture = (name: string) => {
 }
 // Each state starts from a new kbx over Ghostty, which opens showing the panel.
 const shot = (name: string, steps: () => void) => {
+  run([probe, 'park']) // before the panel opens under the pointer
   run(['open', '-a', 'Ghostty'])
   sleep(1000)
   const app = Bun.spawn([kbx], { env: { ...process.env, HOME: home() }, stdout: 'ignore', stderr: 'ignore' })
@@ -365,8 +364,8 @@ const shot = (name: string, steps: () => void) => {
     sleep(500)
   }
 }
-// The page's example: Ghostty's Toggle Full Screen, selected with the search empty again.
-const example = () => { type('toggle full'); clear() }
+// The page's example: Ghostty's Toggle Full Screen, its fourth shortcut.
+const example = () => { for (let i = 0; i < 3; i++) key(125) }
 
 if (Bun.spawnSync(['pgrep', '-x', 'kbx']).exitCode === 0) throw new Error('kbx is running: quit it (⌘Q in its panel), then run this again')
 run(['cargo', 'build', '--release', '-p', 'kbx-app'])

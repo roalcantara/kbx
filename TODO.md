@@ -477,6 +477,8 @@
   - **Tags**: enhancement
   - **Comments**: uMHg
 
+- [ ] pFXt **-** Font weights: medium and semibold draw as regular, because Inter-Medium.ttf and Inter-SemiBold.ttf name families of their own (Inter Medium, Inter SemiBold); app headings, names and the pane's title are lighter than page 22 (seen in design:shots, 2026-12-29)
+
 # Actors
 
 # Comments

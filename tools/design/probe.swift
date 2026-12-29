@@ -5,7 +5,7 @@
 // Screen Recording permission; key events need Accessibility permission for the terminal.
 //
 //   probe key <keycode> [opt|cmd|shift|ctrl…]   one key press, modifiers joined by +
-//   probe type <text>                           types text, one character every 20 ms
+//   probe type <text>                           types a to z and spaces, one key every 20 ms
 //   probe windows <owner>                       one line per window of the app
 //   probe window-id <owner>                     the window number of the app's largest window
 //   probe park                                  moves the pointer to the screen's top-left corner, off any window
@@ -41,15 +41,20 @@ func press(_ code: CGKeyCode, _ mods: CGEventFlags) {
     }
 }
 
+/// The virtual key codes of a to z and space on a US keyboard.
+let codes: [Character: CGKeyCode] = [
+    "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14,
+    "r": 15, "y": 16, "t": 17, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45, "m": 46, " ": 49,
+]
+
+/// Presses each character's own key: kbx reads the key as well as the text it types.
 func type(_ text: String) {
-    for character in text.utf16 {
-        for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)!
-            event.flags = [] // not the modifiers a previous event left held
-            var unit = character
-            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
-            event.post(tap: .cghidEventTap)
+    for character in text {
+        guard let code = codes[character] else {
+            fputs("cannot type \(character): only a to z and space\n", stderr)
+            exit(2)
         }
+        press(code, [])
         usleep(20_000)
     }
 }
