@@ -317,6 +317,12 @@ impl Config {
         }
     }
 
+    /// kbx's own data folder (`data_dir/kbx`).
+    #[must_use]
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
     /// Planned moves file (`data_dir/kbx/plan.json`).
     #[must_use]
     pub fn plan_file(&self) -> PathBuf {

@@ -12,6 +12,7 @@ pub mod cli;
 pub mod command_path;
 pub mod config;
 pub mod editor;
+pub mod instance;
 pub mod keys;
 pub mod mac;
 mod panel;
@@ -20,9 +21,14 @@ pub mod theme;
 mod trace;
 mod ui;
 
+use std::time::Instant;
+
+use futures::channel::mpsc;
 use gpui_kit::component::{Theme, ThemeMode, ThemeRegistry};
 
+use crate::cli::Options;
 use crate::config::Config;
+use crate::instance::Instance;
 
 /// The bundle identifier, shared by the `.app`'s `Info.plist` and GPUI's app identity.
 pub const APP_ID: &str = "dev.roalcantara.kbx";
@@ -57,9 +63,18 @@ pub fn apply_palette(palette: theme::scheme::Palette, cx: &mut gpui_kit::App) {
 
 /// Starts the app and blocks until it quits. `notices` are shown in the panel once it opens:
 /// problems found before there was a window to report them in, such as unreadable preferences.
-/// `trace` logs the show and keystroke latencies to stderr (`kbx --trace`).
-pub fn run(config: Config, notices: Vec<String>, trace: bool) {
-    gpui_kit::application().with_assets(assets::KbAssets).run(move |cx| {
+/// Opening the app again, or a later start that reaches `instance`, shows the panel as the hotkey does.
+pub fn run(config: Config, notices: Vec<String>, options: Options, instance: Option<Instance>) {
+    let (ask, asked) = mpsc::unbounded();
+    if let Some(instance) = instance {
+        let ask = ask.clone();
+        // A failed send means the app is quitting.
+        instance.listen(move || drop(ask.unbounded_send(Instant::now())));
+    }
+    let app = gpui_kit::application().with_assets(assets::KbAssets);
+    let reopen = ask.clone();
+    app.on_reopen(move |_| drop(reopen.unbounded_send(Instant::now())));
+    app.run(move |cx| {
         gpui_kit::init(cx);
         cx.set_app_identity(APP_ID, "kbx");
         if let Err(error) = ui::design::load_fonts(cx) {
@@ -84,10 +99,10 @@ pub fn run(config: Config, notices: Vec<String>, trace: bool) {
         notices.extend(theme_notices);
         theme::set_active(palette);
         init_theme(cx);
-        if trace {
+        if options.trace {
             trace::enable(cx);
         }
-        let opening = panel::open(config, notices, cx);
+        let opening = panel::open(config, notices, options.background, (ask, asked), cx);
         cx.spawn(async move |cx: &mut gpui_kit::AsyncApp| {
             if let Err(error) = opening.await {
                 #[expect(

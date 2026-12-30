@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use futures::StreamExt as _;
-use futures::channel::mpsc;
+use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use gpui_kit::component::WindowExt as _;
@@ -30,9 +30,9 @@ pub fn hotkey() -> HotKey {
     HotKey::new(Some(Modifiers::ALT), Code::KeyK)
 }
 
-/// The panel window: above other windows, centred, without a title bar.
+/// The panel window: above other windows, centred, without a title bar; not on screen yet in the `background`.
 #[must_use]
-pub fn window_options(cx: &App) -> WindowOptions {
+pub fn window_options(background: bool, cx: &App) -> WindowOptions {
     let w = &design().components.window;
     WindowOptions {
         kind: WindowKind::PopUp,
@@ -47,13 +47,16 @@ pub fn window_options(cx: &App) -> WindowOptions {
         is_movable: false,
         is_resizable: false,
         is_minimizable: false,
-        focus: true,
-        show: true,
+        focus: !background,
+        show: !background,
         // GPUI's windows are square: the panel draws its own rounded surface on a clear window (D1).
         window_background: WindowBackgroundAppearance::Transparent,
         ..WindowOptions::default()
     }
 }
+
+/// Requests to show the panel, each with its time.
+pub type Shows = (UnboundedSender<Instant>, UnboundedReceiver<Instant>);
 
 /// Why the panel could not open.
 #[derive(Debug, thiserror::Error)]
@@ -63,12 +66,21 @@ pub struct PanelError(String);
 /// Opens the panel, registers the hotkey, and keeps both alive for the app's lifetime; the task
 /// ends once the panel is open, and dropping it before that cancels the opening. A hotkey
 /// that cannot be registered — usually because another app holds ⌥K — joins `notices`, which
-/// the panel shows as notifications: the panel still works when shown from the Dock or Finder.
+/// the panel shows as notifications: the panel still works when shown by starting kbx again.
+///
+/// In the `background` the panel stays hidden until it is asked for. `shows` carries those requests: the hotkey's, and
+/// those of whoever holds its sender.
 ///
 /// # Errors
 ///
 /// The window cannot be opened.
-pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Task<Result<(), PanelError>> {
+pub fn open(
+    config: Config,
+    mut notices: Vec<String>,
+    background: bool,
+    shows: Shows,
+    cx: &mut App,
+) -> Task<Result<(), PanelError>> {
     let (catalog, catalog_notices) = Catalog::load(config.overrides());
     notices.extend(config.notices().iter().cloned());
     notices.extend(catalog_notices);
@@ -79,23 +91,26 @@ pub fn open(config: Config, mut notices: Vec<String>, cx: &mut App) -> Task<Resu
         front: mac::front_app(),
         running: mac::running_apps(),
     };
-    let opening = gpui_kit::open_window(window_options(cx), cx, {
+    let opening = gpui_kit::open_window(window_options(background, cx), cx, {
         let catalog = catalog.clone();
         move |window, cx| cx.new(|cx| ShortcutsView::new(config, catalog, initial_seen, window, cx))
     });
     cx.spawn(async move |cx: &mut AsyncApp| {
         let (window, view) = opening.await.map_err(|error| PanelError(error.to_string()))?;
-        cx.update(|cx| run(window, &view, &catalog, notices, cx));
+        cx.update(|cx| run(window, &view, &catalog, notices, background, shows, cx));
         Ok(())
     })
 }
 
-/// Serves the open panel: the hotkey shows it, losing focus hides it, and `notices` appear in it.
+/// Serves the open panel: `shows` and the hotkey show it, losing focus hides it, and `notices` appear in it once it is
+/// on screen.
 fn run(
     window: AnyWindowHandle,
     view: &Entity<ShortcutsView>,
     catalog: &Catalog,
     mut notices: Vec<String>,
+    background: bool,
+    (sender, mut shows): Shows,
     cx: &mut App,
 ) {
     let hide_on_blur = hide_on_blur(view, window, cx);
@@ -109,7 +124,10 @@ fn run(
             None
         }
     };
-    let (sender, mut presses) = mpsc::unbounded();
+    // Without its hotkey a hidden kbx could not be reached, nor say why.
+    if !background || manager.is_none() {
+        let _ = sender.unbounded_send(Instant::now());
+    }
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
         if event.state() == HotKeyState::Pressed {
             // The receiver lives as long as the app; a failed send means it is quitting.
@@ -119,7 +137,7 @@ fn run(
     let view = view.clone();
     cx.spawn(async move |cx: &mut AsyncApp| {
         let _keep = (manager, hide_on_blur);
-        while let Some(pressed) = presses.next().await {
+        while let Some(pressed) = shows.next().await {
             cx.update(|cx| {
                 // Read macOS's frontmost app BEFORE activating kbx itself.
                 let seen = Seen {
@@ -131,18 +149,15 @@ fn run(
                 let _ = window.update(cx, |_, window, cx| {
                     view.update(cx, |v, cx| v.shown(seen, window, cx));
                     window.activate_window();
+                    for notice in notices.drain(..) {
+                        window.push_notification(notice, cx);
+                    }
                     trace::shown(pressed, window, cx);
                 });
             });
         }
     })
     .detach();
-    let _ = window.update(cx, |_, window, cx| {
-        for notice in notices {
-            window.push_notification(notice, cx);
-        }
-    });
-    cx.activate(true);
 }
 
 fn register_hotkey() -> global_hotkey::Result<GlobalHotKeyManager> {
@@ -176,4 +191,19 @@ fn hide_on_blur(view: &Entity<ShortcutsView>, window: AnyWindowHandle, cx: &mut 
             })
         })
         .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+
+    use super::*;
+
+    #[gpui_kit::test]
+    fn the_background_shows_no_window(cx: &mut TestAppContext) {
+        for background in [false, true] {
+            let options = cx.read(|cx| window_options(background, cx));
+            assert_eq!((options.show, options.focus), (!background, !background));
+        }
+    }
 }
