@@ -96,11 +96,22 @@ fn write_sources_config(home: &Path, keyclash: &Path, ghostty: &Path, nvim: &Pat
     .unwrap();
 }
 
-fn fixture_script_config(home: &Path, with_cache: bool, sleep_secs: Option<&str>, count_file: Option<&Path>) -> Config {
+/// Shell for a source that waits until [`answer`], or until the test and its folder are gone.
+fn held(home: &Path) -> String {
+    let home = home.display();
+    format!("while [ -d \"{home}\" ] && [ ! -e \"{home}/answer\" ]; do sleep 0.02; done\n")
+}
+
+/// Lets the held sources of `home` answer.
+fn answer(home: &Path) {
+    fs::write(home.join("answer"), "").unwrap();
+}
+
+fn fixture_script_config(home: &Path, with_cache: bool, is_held: bool, count_file: Option<&Path>) -> Config {
     let dir = fixtures_dir();
     let bin = home.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    let delay = sleep_secs.map_or_else(String::new, |s| format!("sleep {s}\n"));
+    let delay = if is_held { held(home) } else { String::new() };
     let count = count_file.map_or_else(String::new, |p| format!("echo x >> \"{}\"\n", p.display()));
 
     let keyclash = bin.join("keyclash");
@@ -141,18 +152,18 @@ fn fixture_script_config(home: &Path, with_cache: bool, sleep_secs: Option<&str>
 }
 
 fn cached_config(home: &Path, with_cache: bool) -> Config {
-    fixture_script_config(home, with_cache, None, None)
+    fixture_script_config(home, with_cache, false, None)
 }
 
 fn wait_refresh_done(view: &Entity<ShortcutsView>, cx: &mut TestAppContext) {
-    for _ in 0..400 {
+    for _ in 0..2000 {
         cx.run_until_parked();
         if !cx.read(|cx| view.read(cx).is_refreshing()) {
             return;
         }
         thread::sleep(Duration::from_millis(5));
     }
-    panic!("refresh did not finish within 2 s");
+    panic!("refresh did not finish within 10 s");
 }
 
 fn collapse_second_app_and_pick_second_row(
@@ -253,14 +264,14 @@ fn launch_overriding(
     (dir, window, view)
 }
 
-/// As [`launch_cached`], still refreshing: every Keyclash run adds a line to the file, after `sleep_secs`.
+/// As [`launch_cached`], still refreshing: every Keyclash run adds a line to the file, held until [`answer`] if `is_held`.
 fn launch_counting(
     cx: &mut TestAppContext,
-    sleep_secs: Option<&str>,
+    is_held: bool,
 ) -> (tempfile::TempDir, PathBuf, AnyWindowHandle, Entity<ShortcutsView>) {
     let dir = tempfile::tempdir().unwrap();
     let count_file = dir.path().join("keyclash.count");
-    let config = fixture_script_config(dir.path(), true, sleep_secs, Some(&count_file));
+    let config = fixture_script_config(dir.path(), true, is_held, Some(&count_file));
     let (window, view) = launch_with(cx, config);
     (dir, count_file, window, view)
 }
@@ -379,7 +390,7 @@ fn assert_toggle_all_apps(window: AnyWindowHandle, view: &Entity<ShortcutsView>,
 #[gpui_kit::test]
 fn the_first_reading_ends_on_the_first_shortcut(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let config = fixture_script_config(dir.path(), false, Some("2"), None);
+    let config = fixture_script_config(dir.path(), false, true, None);
     let (window, view) = launch_with(cx, config);
     for source in [Source::FnLayer, Source::Keyclash, Source::Ghostty] {
         let rows = fixture_sources().remove(&source).unwrap();
@@ -622,20 +633,21 @@ fn says_why_the_list_is_empty(cx: &mut TestAppContext) {
     let bin = dir.path().join("bin");
     fs::create_dir_all(&bin).unwrap();
     let slow = bin.join("slow");
-    write_script(&slow, "sleep 0.3\nexit 1");
+    write_script(&slow, &format!("{}exit 1", held(dir.path())));
     let missing = dir.path().join("missing");
     write_sources_config(dir.path(), &slow, &slow, &slow, &missing, &missing);
     let empty_config = Config::load(dir.path(), &dir.path().join("data")).unwrap();
     let (window, view) = launch_with(cx, empty_config);
 
-    // 1. First start, no cache, sources running (real sleeping scripts).
+    // 1. First start, no cache, sources running.
     assert_eq!(
         cx.read(|cx| view.read(cx).empty_state()),
         Some(("Reading shortcuts…".to_string(), String::new()))
     );
+    answer(dir.path());
     wait_refresh_done(&view, cx);
 
-    // 4. No shortcuts and every source failed (after all slow scripts exit 1 and missing files fail).
+    // 4. No shortcuts and every source failed (the scripts exit 1 and the files are missing).
     assert_eq!(
         cx.read(|cx| view.read(cx).empty_state()),
         Some((
@@ -701,18 +713,18 @@ fn the_footer_shows_each_states_keys(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn shows_the_cache_before_any_source_answers(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let config = fixture_script_config(dir.path(), true, Some("0.4"), None);
+    let config = fixture_script_config(dir.path(), true, true, None);
     let (window, view) = launch_with(cx, config);
 
     draw(window, cx);
     cx.read(|cx| {
         let v = view.read(cx);
-        assert!(v.is_refreshing(), "sources should still be sleeping");
+        assert!(v.is_refreshing(), "the sources have not answered");
         assert!(v.status_text().starts_with("Refreshing…"), "{}", v.status_text());
         assert!(v.outline().results > 0, "cached rows must show immediately");
     });
 
-    // Typing filters the cached list before any sleeping source answers.
+    // Typing filters the cached list before any source answers.
     enter_query(window, "redo", cx);
     cx.read(|cx| {
         let v = view.read(cx);
@@ -729,6 +741,7 @@ fn shows_the_cache_before_any_source_answers(cx: &mut TestAppContext) {
         assert_eq!(apps, ["neovim"]);
     });
 
+    answer(dir.path());
     wait_refresh_done(&view, cx);
 }
 
@@ -879,13 +892,14 @@ fn a_failed_source_keeps_its_rows(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn one_refresh_at_a_time(cx: &mut TestAppContext) {
-    let (_dir, count_file, window, view) = launch_counting(cx, Some("0.2"));
+    let (dir, count_file, window, view) = launch_counting(cx, true);
 
     // Startup already started one refresh; calling refresh again while running must be ignored.
     update_view(window, &view, cx, |v, window, cx| {
         v.refresh(window, cx);
         v.refresh(window, cx);
     });
+    answer(dir.path());
     wait_refresh_done(&view, cx);
 
     let runs = fs::read_to_string(&count_file).unwrap().lines().count();
@@ -894,7 +908,7 @@ fn one_refresh_at_a_time(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_stale_scan_refreshes_when_shown(cx: &mut TestAppContext) {
-    let (_dir, count_file, window, view) = launch_counting(cx, None);
+    let (_dir, count_file, window, view) = launch_counting(cx, false);
     wait_refresh_done(&view, cx);
     assert_eq!(fs::read_to_string(&count_file).unwrap().lines().count(), 1);
 
@@ -1298,13 +1312,16 @@ fn copies_the_change_list(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn refresh_reads_the_sources_again(cx: &mut TestAppContext) {
-    let (_dir, count_file, window, view) = launch_counting(cx, Some("0.2"));
+    let (dir, count_file, window, view) = launch_counting(cx, true);
+    answer(dir.path());
     wait_refresh_done(&view, cx);
     let runs = || fs::read_to_string(&count_file).unwrap().lines().count();
     assert_eq!(runs(), 1);
 
+    fs::remove_file(dir.path().join("answer")).unwrap();
     send_key(window, "cmd-r", cx);
     send_key(window, "cmd-r", cx);
+    answer(dir.path());
     wait_refresh_done(&view, cx);
     assert_eq!(runs(), 2, "the second ⌘R came during the first");
 
