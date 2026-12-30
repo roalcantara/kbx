@@ -2,6 +2,14 @@
 
 Every release of kbx, written by semantic-release from the commit messages (docs/adr/0007-releases.md).
 
+## [0.6.1](https://github.com/roalcantara/kbx/compare/v0.6.0...v0.6.1) (2026-12-29)
+
+### Bug Fixes
+
+* **tools:** Make every hk step test pass ([f846bae](https://github.com/roalcantara/kbx/commit/f846bae0ffd62e227e1149a8d9f20c79650942f5))
+* **tools:** Restore the helper design:shots drives kbx with ([5edcd98](https://github.com/roalcantara/kbx/commit/5edcd98b3993193da2bf781016dd1fa3dfc2fa7b))
+* **tools:** Start Gortex before tracking the repository ([e1e9c38](https://github.com/roalcantara/kbx/commit/e1e9c3885a1663cc2594ffa027a30e501fb42c3c))
+
 ## [0.6.0](https://github.com/roalcantara/kbx/compare/v0.5.0...v0.6.0) (2026-11-08)
 
 ### Features

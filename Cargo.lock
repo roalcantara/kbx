@@ -4039,7 +4039,7 @@ dependencies = [
 
 [[package]]
 name = "kbx-app"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "dirs 7.0.0",
  "futures",
@@ -4059,7 +4059,7 @@ dependencies = [
 
 [[package]]
 name = "kbx-domain"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "indexmap",
  "saphyr",
