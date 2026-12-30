@@ -1,0 +1,74 @@
+[
+  {
+    "keys": "fn 1",
+    "label": "Go to space 1",
+    "group": "Spaces",
+    "description": "Switches to workspace 1."
+  },
+  {
+    "keys": "fn 2",
+    "label": "Go to space 2",
+    "group": "Spaces",
+    "description": "Switches to workspace 2."
+  },
+  {
+    "keys": "fn 3",
+    "label": "Go to space 3",
+    "group": "Spaces",
+    "description": "Switches to workspace 3."
+  },
+  {
+    "keys": "fn 4",
+    "label": "Go to space 4",
+    "group": "Spaces",
+    "description": "Switches to workspace 4."
+  },
+  {
+    "keys": "fn 5",
+    "label": "Go to space 5",
+    "group": "Spaces",
+    "description": "Switches to workspace 5."
+  },
+  {
+    "keys": "fn 6",
+    "label": "Go to space 6",
+    "group": "Spaces",
+    "description": "Switches to workspace 6."
+  },
+  {
+    "keys": "fn 7",
+    "label": "Go to space 7",
+    "group": "Spaces",
+    "description": "Switches to workspace 7."
+  },
+  {
+    "keys": "fn 8",
+    "label": "Go to space 8",
+    "group": "Spaces",
+    "description": "Switches to workspace 8."
+  },
+  {
+    "keys": "fn 9",
+    "label": "Go to space 9",
+    "group": "Spaces",
+    "description": "Switches to workspace 9."
+  },
+  {
+    "keys": "fn 0",
+    "label": "Go to space 10",
+    "group": "Spaces",
+    "description": "Switches to workspace 10."
+  },
+  {
+    "keys": "fn ⇧ W",
+    "label": "Close Window",
+    "group": "Windows",
+    "description": "Closes the focused window."
+  },
+  {
+    "keys": "fn F",
+    "label": "Fullscreen inside space",
+    "group": "Windows",
+    "description": "Fills the current space with the focused window."
+  }
+]

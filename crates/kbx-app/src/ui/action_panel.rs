@@ -1,40 +1,36 @@
 //! D9's action panel (02-actions, 07-filter): sections of 28 pt rows separated by a hairline, a
 //! `‹` header on submenus, the search at the bottom. Pure: the page, what the query matches and
-//! the selection in, an element out; `search_view/panel.rs` owns the state.
+//! the selection in, an element out; `shortcuts_view/panel.rs` owns the state.
 
 use std::rc::Rc;
 
-use crate::tag_images::TagImage;
-use crate::ui::chip::icon_chip;
-use crate::ui::crumb::{CrumbSize, crumb};
+use crate::keys::PANEL_CONTEXT;
+use crate::ui::app_heading::AppIcon;
+use crate::ui::crumb::crumb;
 use crate::ui::design::{TextRoleExt as _, design, pt};
 use crate::ui::keycap::{ChipState, keycap};
-use crate::ui::tile::{TileSize, tile};
+use crate::ui::status_icon;
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, Div, Hsla, InteractiveElement as _, IntoElement as _, ParentElement as _, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, svg,
+    Anchor, AnyElement, App, Context, Div, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Point, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, div, svg,
 };
+use kbx_domain::board::Status;
 
 /// What leads a row (the filter's rows; the action rows have none).
 #[derive(Debug, Clone, PartialEq)]
 pub enum RowLead {
-    /// A type's mini tile.
-    Tile {
-        /// The Lucide icon.
-        icon: String,
-        /// Its accent.
-        tint: Hsla,
-    },
-    /// A tag's image, tinted in its hue when it is a shape.
-    Image(TagImage, Hsla),
-    /// A tag without an image: `#`.
-    Hash,
-    /// The Clear All row's ✕.
-    Clear,
     /// A theme's accents, as dots.
     Swatch(Vec<Hsla>),
+    /// An app's 16 × 16 icon in the shortcuts filter.
+    AppIcon(AppIcon),
+    /// A shortcut status glyph in the shortcuts filter.
+    Status(Status),
 }
 
 /// One row.
@@ -48,6 +44,8 @@ pub struct PanelRow {
     pub submenu: bool,
     /// The submenu it comes from, when the root's search found it there.
     pub origin: Option<String>,
+    /// Optional right-aligned item count (e.g. shortcut totals in the filter).
+    pub count: Option<usize>,
     /// The filter's lead.
     pub lead: Option<RowLead>,
     /// A chosen filter row (✓).
@@ -137,6 +135,112 @@ pub fn child_index(page: &PanelPage, visible: &[(usize, usize)], ix: usize) -> u
         .unwrap_or(0)
 }
 
+/// Flat row index of `(section, row)` across `page.sections`.
+#[must_use]
+pub fn flat_index(page: &PanelPage, section: usize, row: usize) -> usize {
+    page.sections[..section].iter().map(|s| s.rows.len()).sum::<usize>() + row
+}
+
+/// Scrolls `scroll` so visible row `ix` is in view, resetting to the top for row 0 so its section header shows.
+pub fn scroll_to_visible(scroll: &ScrollHandle, page: &PanelPage, visible: &[(usize, usize)], ix: usize) {
+    if ix == 0 {
+        scroll.set_offset(Point::default());
+    } else {
+        scroll.scroll_to_item(child_index(page, visible, ix));
+    }
+}
+
+/// A view that shows the panel in a popover.
+pub trait PanelHost: Sized + 'static {
+    /// Draws its open page.
+    fn render_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement;
+}
+
+/// `trigger`, with a view's panel in a popover at `anchor`: `on_open` hears it open and close.
+#[must_use]
+pub fn popover<V: PanelHost>(
+    id: &'static str,
+    anchor: Anchor,
+    open: bool,
+    focus: &FocusHandle,
+    trigger: Button,
+    on_open: impl Fn(&mut V, bool, &mut Window, &mut Context<V>) + 'static,
+    cx: &Context<V>,
+) -> Popover {
+    let view = cx.entity().downgrade();
+    let changed = view.clone();
+    Popover::new(id)
+        .p_0()
+        .rounded(pt(design().rounded.popover))
+        .anchor(anchor)
+        .open(open)
+        .track_focus(focus)
+        .on_open_change(move |open, window, cx| {
+            let _ = changed.update(cx, |this, cx| on_open(this, *open, window, cx));
+        })
+        .trigger(trigger)
+        .content(move |_, window, cx| match view.upgrade() {
+            Some(entity) => entity.update(cx, |this, cx| this.render_panel(window, cx)),
+            None => div().into_any_element(),
+        })
+}
+
+/// Hands the keyboard to `query` once the current event is over.
+pub fn focus_later(query: &Entity<InputState>, window: &Window, cx: &mut App) {
+    let query = query.clone();
+    window.defer(cx, move |window, cx| {
+        query.update(cx, |input, cx| input.focus(window, cx));
+    });
+}
+
+/// What a view keeps for the panel it shows.
+#[derive(Debug)]
+pub struct PanelState<'a> {
+    /// The open page.
+    pub page: &'a PanelPage,
+    /// The selected visible row.
+    pub selected: usize,
+    /// The rows' scroll position.
+    pub scroll: &'a ScrollHandle,
+    /// The search field.
+    pub query: &'a Entity<InputState>,
+    /// The panel's own focus, for the pages without a search field.
+    pub focus: &'a FocusHandle,
+    /// The filter is wider than the actions.
+    pub filter: bool,
+}
+
+/// [`panel`] in a view: `captures` takes the keys the search field would keep, `on_row` runs a clicked row.
+pub fn view_panel<V: 'static>(
+    id: &'static str,
+    state: &PanelState<'_>,
+    captures: impl FnOnce(Div, &mut Context<V>) -> Div,
+    on_row: impl Fn(&mut V, usize, &mut Window, &mut Context<V>) + 'static,
+    cx: &mut Context<V>,
+) -> Stateful<Div> {
+    let k = &design().components.panel;
+    let visible = matches(state.page, &state.query.read(cx).value());
+    let view = cx.entity().downgrade();
+    let on_row: OnRow = Rc::new(move |ix, window, cx| {
+        let _ = view.update(cx, |this, cx| on_row(this, ix, window, cx));
+    });
+    let search = captures(div(), cx)
+        .child(Input::new(state.query).appearance(false).p_0())
+        .into_any_element();
+    panel(
+        state.page,
+        &visible,
+        state.selected,
+        state.scroll,
+        Some(search),
+        if state.filter { k.filter_width } else { k.width },
+        &on_row,
+    )
+    .id(id)
+    .key_context(PANEL_CONTEXT)
+    .track_focus(state.focus)
+}
+
 /// The panel: `page`'s `visible` rows (from [`matches`]) with `selected` highlighted, `search` (the
 /// search field) at the bottom when the page is searchable, `width` points wide.
 #[must_use]
@@ -189,7 +293,7 @@ pub fn panel(
                     .px(pt(s.crumb_pad_x))
                     .border_b(pt(d.components.border.hairline))
                     .border_color(c.edge)
-                    .child(crumb(name, false, CrumbSize::Panel)),
+                    .child(crumb(name)),
             )
         })
         .child(list)
@@ -216,39 +320,11 @@ pub fn panel(
         })
 }
 
-fn row(row: &PanelRow, ix: usize, selected: bool, on_row: &OnRow) -> impl gpui_kit::IntoElement {
+/// What leads a row: its swatch, app icon or status.
+fn row_lead(lead: RowLead) -> AnyElement {
     let d = design();
-    let (c, s, k) = (&d.colors, &d.spacing.panel, &d.components.panel);
-    let on_row = on_row.clone();
-    let lead = row.lead.clone().map(|lead| match lead {
-        RowLead::Tile { icon, tint } => tile(&icon, tint, TileSize::Mini).into_any_element(),
-        RowLead::Image(image, hue) => icon_chip(
-            SharedString::from(format!("filter-tag-{ix}")),
-            &image,
-            hue,
-            ChipState::Rest,
-            String::new(),
-        )
-        .size(pt(d.components.tile.mini))
-        .into_any_element(),
-        RowLead::Hash => div()
-            .w(pt(d.components.tile.mini))
-            .flex()
-            .justify_center()
-            .text_color(c.faint)
-            .child("#")
-            .into_any_element(),
-        RowLead::Clear => div()
-            .w(pt(d.components.tile.mini))
-            .flex()
-            .justify_center()
-            .child(
-                svg()
-                    .path("icons/x.svg")
-                    .size(pt(d.components.tile.mini_icon))
-                    .text_color(c.faint),
-            )
-            .into_any_element(),
+    let (s, k) = (&d.spacing.panel, &d.components.panel);
+    match lead {
         RowLead::Swatch(colors) => h_flex()
             .flex_none()
             .gap(pt(s.swatch_gap))
@@ -258,7 +334,27 @@ fn row(row: &PanelRow, ix: usize, selected: bool, on_row: &OnRow) -> impl gpui_k
                     .map(|color| div().size(pt(k.swatch)).rounded_full().bg(color)),
             )
             .into_any_element(),
-    });
+        RowLead::AppIcon(icon) => icon.into_element(d.components.tile.mini, d.components.tile.mini_icon),
+        RowLead::Status(status) => div()
+            .w(pt(d.components.tile.mini))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(
+                svg()
+                    .path(format!("icons/{}.svg", status_icon::icon_name(status)))
+                    .size(pt(d.components.shortcuts.status_icon))
+                    .text_color(status_icon::color(status)),
+            )
+            .into_any_element(),
+    }
+}
+
+fn row(row: &PanelRow, ix: usize, selected: bool, on_row: &OnRow) -> impl gpui_kit::IntoElement {
+    let d = design();
+    let (c, s, k) = (&d.colors, &d.spacing.panel, &d.components.panel);
+    let on_row = on_row.clone();
+    let lead = row.lead.clone().map(row_lead);
     let caps = row
         .caps
         .clone()
@@ -280,6 +376,15 @@ fn row(row: &PanelRow, ix: usize, selected: bool, on_row: &OnRow) -> impl gpui_k
         .child(div().flex_1().min_w_0().truncate().child(row.label.clone()))
         .when_some(row.origin.clone(), |r, origin| {
             r.child(div().text_color(c.faint).child(origin))
+        })
+        .when_some(row.count, |r, n| {
+            r.child(
+                div()
+                    .flex_none()
+                    .text_role(&d.typography.roles.count)
+                    .text_color(c.faint)
+                    .child(n.to_string()),
+            )
         })
         .when(row.checked, |r| {
             r.child(svg().path("icons/check.svg").size(pt(k.check)).text_color(c.green))

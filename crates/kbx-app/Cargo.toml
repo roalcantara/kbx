@@ -1,6 +1,6 @@
 [package]
 name = "kbx-app"
-description = "The kbx search panel: a resident GPUI Kit app opened by a global hotkey."
+description = "The kbx shortcuts panel: a resident GPUI Kit app opened by a global hotkey."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -30,11 +30,12 @@ path = "src/main.rs"
 
 [dependencies]
 dirs.workspace = true
-fmt-rs.workspace = true
 futures.workspace = true
 global-hotkey.workspace = true
 gpui-kit.workspace = true
 kbx-domain.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 shlex.workspace = true
@@ -44,7 +45,6 @@ toml_edit.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
-indexmap.workspace = true
 tempfile.workspace = true
 
 [lints]

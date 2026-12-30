@@ -1,9 +1,6 @@
-//! The YAML the engine reads and writes, through `saphyr`.
-//!
-//! The sources follow one schema, so the engine reads
-//! them with `saphyr`'s loader as it is: no JavaScript-compatibility layer.
+//! The YAML kbx reads, through `saphyr`: the shortcuts notes, the themes and DESIGN.md's front matter.
 
-use saphyr::{LoadableYamlNode, ScalarOwned, Yaml, YamlEmitter, YamlOwned};
+use saphyr::{LoadableYamlNode, ScalarOwned, YamlOwned};
 
 /// Why a source did not parse, and where: 1-based line and column.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -64,13 +61,7 @@ pub fn field<'a>(map: &'a YamlOwned, name: &str) -> Option<&'a YamlOwned> {
     }
 }
 
-/// Whether a node is null or absent in the sense of JavaScript's `??`.
-#[must_use]
-pub fn is_null(node: &YamlOwned) -> bool {
-    matches!(node, YamlOwned::Value(ScalarOwned::Null) | YamlOwned::BadValue)
-}
-
-/// The node as JSON: notes blocks whose content is not text are shown as JSON.
+/// The node as JSON, to deserialize with `serde`.
 #[must_use]
 pub fn to_json(node: &YamlOwned) -> serde_json::Value {
     use serde_json::Value as Json;
@@ -89,16 +80,6 @@ pub fn to_json(node: &YamlOwned) -> serde_json::Value {
         YamlOwned::Tagged(_, inner) => to_json(inner),
         _ => Json::Null,
     }
-}
-
-/// The node written back as YAML, for `raw_yaml`.
-#[must_use]
-pub fn emit(node: &YamlOwned) -> String {
-    let mut out = String::new();
-    // Writing to a String cannot fail; an emitter error leaves what was written so far.
-    let _ = YamlEmitter::new(&mut out).dump(&Yaml::from(node));
-    out.push('\n');
-    out
 }
 
 #[cfg(test)]
@@ -123,11 +104,5 @@ mod tests {
         assert_eq!(field(&doc, "title").and_then(as_str), Some("kbx"));
         assert_eq!(field(&doc, "count").and_then(as_str), None);
         assert_eq!(field(&doc, "count").and_then(scalar_text).as_deref(), Some("2"));
-    }
-
-    #[test]
-    fn writes_yaml_that_reads_back_as_the_same_value() {
-        let doc = load("a: [1, two]\nb:\n  c: |\n    multi\n    line\n").unwrap().unwrap();
-        assert_eq!(load(&emit(&doc)).unwrap(), Some(doc));
     }
 }

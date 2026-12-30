@@ -11,7 +11,6 @@ files:
   - crates/kbx-app/src/**/*.rs
 ignores:
   - crates/kbx-app/src/ui/design.rs
-  - crates/kbx-app/src/tag_images.rs
 rule:
   any:
     - pattern: px($A)

@@ -2,26 +2,26 @@
 
 ## Project overview
 
-kbx: a native macOS panel, opened by a hotkey, that searches a personal knowledge base of YAML source files. Rust on
-GPUI Kit, inspired by Raycast.
+kbx: a native macOS panel, opened by a hotkey, that shows every keyboard shortcut on the Mac, which ones clash and which
+keys are free, and plans moves without applying them. Rust on GPUI Kit, inspired by Raycast.
 
 ## Repository map
 
 The layout and the rule for each folder: [README, "Project Structure"](README.md#project-structure).
 
-- `crates/kbx-domain/`: the engine; no UI dependency; `tests/fixtures/` holds the sample corpus and its goldens
+- `crates/kbx-domain/`: the engine; no UI dependency; `tests/fixtures/` holds the sample shortcuts
 - `crates/kbx-app/`: the GPUI Kit application
-- `crates/third-party/`: patched external crates, outside the workspace
 - `tools/graph/`: code graphs for agents (CRG, Gortex, Graphify); use them before a broad search: tools/graph/README.md
-- `tools/tags/`: the tag tools (suggest, apply, check) for the knowledge folder's tags; rules in
+- `tools/tags/`: the tag tools (suggest, apply, check) for a folder of YAML notes, not used by kbx itself; rules in
   `docs/doctrine/tag-conventions.doctrine.md`
+- `Formula/kbx.rb`: Homebrew's formula and login service; each release sets its `url` and `sha256`, never by hand
 - `docs/`: ADRs and guides; `docs/doctrine/`: principles to load when a change matches their
   `applies_to`
 - `PRODUCT.md`: what kbx is for, its users and principles; `DESIGN.md`: its visual design. Read DESIGN.md before any
   UI change
-- `crates/kbx-app/assets/catalog.toml`: what kbx offers — entry types, actions, keys, words — overridable from
+- `crates/kbx-app/assets/catalog.toml`: what kbx offers — actions, keys, words, context rules — overridable from
   `~/.config/kbx/config.toml`
-- `tools/design/`: the design kit: tokens validated (`design:validate`), GPUI Kit's theme generated (`design:theme`), the showcase corpus, screenshots (`design:shots`) and the change map (`CHANGE-MAP.md`)
+- `tools/design/`: the design kit: tokens validated (`design:validate`), screenshots on the sample shortcuts (`design:shots`) and the change map (`CHANGE-MAP.md`)
 - `TODO.md`: done and pending work, kept with the `xc` CLI (pinned in `mise.toml`; usage in its REF comments)
   Done tasks come first, pending ones after, in the order to do them; a decision or a won't-do is a comment on its
   task, with the date.
@@ -32,8 +32,8 @@ The layout and the rule for each folder: [README, "Project Structure"](README.md
   enforces it; do not bypass it.
 - Follow `~/.agents/skills/rust-best-practices`, and for UI work read the GPUI Kit Coding Guides
   (`~/.agents/skills/gpui-kit`) and Design Guides (`~/.agents/skills/gpui-kit-design-guides`) before deciding.
-- Never commit real personal data: the sources directory stays outside the repository; tests and screenshots use the
-  sample and showcase corpora.
+- Never commit real personal data: a real shortcut list stays outside the repository; tests and screenshots use the
+  sample shortcuts.
 - Keep quality gates and thresholds unchanged unless the owner approves the change.
 - Scripts that stay in `tools/` are TypeScript run by Bun, written inline in the tool's mise task file
   (`run = '''#!/usr/bin/env bun …'''`). A module file exists only for logic with unit tests (`bun test` beside it).
@@ -65,7 +65,8 @@ It runs, in order, stopping at the first failure: `cargo nextest run`, `cargo cl
 
 - Write the failing test first. Tests sit beside the code in `#[cfg(test)]` modules; integration tests in
   `crates/*/tests/`.
-- Engine behaviour is checked against the goldens; a change to a golden is a behaviour change, reviewed by hand.
+- The engine and the app's tests read the sample shortcuts, the app through fake commands; no test reads the machine's
+  own shortcuts.
 
 ## Commits
 

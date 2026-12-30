@@ -9,18 +9,18 @@ use gpui_kit::{AssetSource, Result, SharedString};
 icon_assets!(
     ExtraIcons,
     [
-        ArrowUpRight,
-        Bookmark,
-        Circle,
-        CircleStop,
-        Database,
-        Funnel,
-        Hash,
-        Link,
-        NotebookText,
-        Power,
+        AppWindow,
+        Check,
+        CircleQuestionMark,
+        Command,
+        Keyboard,
+        Layers,
+        Pencil,
         SlidersHorizontal,
-        X
+        SquareCode,
+        Terminal,
+        TriangleAlert,
+        Zap
     ]
 );
 

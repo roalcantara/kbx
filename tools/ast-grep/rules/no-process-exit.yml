@@ -3,7 +3,7 @@ language: rust
 severity: error
 message: Only a binary's `main` may end the process; return an error instead.
 note: |
-  `std::process::exit` skips destructors, so an open SQLite transaction or a GPUI window never
+  `std::process::exit` skips destructors, so a half-written file or a GPUI window never
   gets to clean up. Libraries and handlers return `Result` and let `main` decide.
 rule:
   any:

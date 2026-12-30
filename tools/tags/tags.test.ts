@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { imageSource, normalize, type Proposal, propose, resolveAliases, rewrite, violations } from './tags.ts'
+import { count, imageSource, normalize, type Proposal, propose, resolveAliases, rewrite, violations } from './tags.ts'
 
 const byAlias = (proposals: Proposal[]) =>
   Object.fromEntries(proposals.map((p) => [p.alias, [p.preferred.join(' + '), p.signal]]))
@@ -204,5 +204,17 @@ describe('tag images', () => {
   test('report a mapped name the library lacks', () => {
     expect(() => imageSource('x', { x: 'lucide:nope' }, new Set(), library)).toThrow('lucide:nope')
     expect(() => imageSource('x', { x: 'emoji:y' }, new Set(), library)).toThrow('emoji:y')
+  })
+})
+
+describe('tags in use', () => {
+  test("count each entry's tags and pairs, from a list or a single tag, whatever their case", () => {
+    const files = [
+      'commands:\n  /a:\n    tags: [Git, " cli ", ""]\n  /b:\n    tag: git\n  /c:\n    cmd: ls\n',
+      'notes:\n  n:\n    tags:\n      - cli\n      - git\n',
+      'errors:\n  - tags: [not-an-entry]\n',
+      ''
+    ]
+    expect(count(files)).toEqual({ uses: { git: 3, cli: 2 }, cooccur: { 'cli git': 2 } })
   })
 })

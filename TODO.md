@@ -260,12 +260,6 @@
   - **Tags**: design, plan8
   - **Comments**: dPmR
 
-- [ ] nNln **-** Plan 8: add a realistic showcase corpus to the repo (committed YAML) that the prototypes and design:shots both use
-  - **Priority**: high
-  - **Created**: 2026-10-12 17:19
-  - **Tags**: design, plan8
-  - **Comments**: Vx4Z
-
 - [x] 7lTb **-** Narrow the entry types to Bookmarks, Cheat Sheets, Commands and Tasks across the app; any other type is ignored (owner, 2026-10-12)
   - **Priority**: high
   - **Created**: 2026-10-12 23:09
@@ -286,7 +280,82 @@
 - [x] y3ob **-** Plan 8: execute the plan (another agent), then verify the app against the prototypes
   - **Comments**: CT5F, HZc2, mmdD, mXVg
 
-- [ ] SeKS **-** Paste: hide kbx and paste the entry into the app it came from (Raycast's Paste to Active App; needs Accessibility); becomes the Command and Cheat primary, Copy their secondary (one catalog change)
+- [x] nNln **-** Plan 8: add a realistic showcase corpus to the repo (committed YAML) that the prototypes and design:shots both use
+  - **Priority**: high
+  - **Created**: 2026-10-12 17:19
+  - **Tags**: design, plan8
+  - **Comments**: Vx4Z, DNxr
+
+- [x] SeKS **-** Paste: hide kbx and paste the entry into the app it came from (Raycast's Paste to Active App; needs Accessibility); becomes the Command and Cheat primary, Copy their secondary (one catalog change)
+  - **Comments**: il3R
+
+- [x] 3g6H **-** Execute/Run Command: run a command entry in the terminal (proposed in iriskb.augment and iriskb.cursor; executes text from the source files, so decide its safety first)
+  - **Comments**: 8Ylj, 2A23, avGD
+
+- [x] rPyR **-** Notes code blocks: render fenced code in the Body with GPUI Kit's read-only code Editor (line numbers, Clipboard copy), as dbflux's SQL preview does, instead of TextView's code block; needs the notes Markdown split around code blocks
+  - **Comments**: lsQ5, 5Mfv
+
+- [x] Th4B **-** Idea: read massCode's Markdown vault as a second kind of source beside the YAML, so massCode can be the editor and kbx the launcher (owner-approved idea, 2026-10-12; only if a GUI editor is wanted)
+  - **Priority**: low
+  - **Created**: 2026-10-12 23:33
+  - **Tags**: idea
+  - **Comments**: J7NS
+
+- [x] CKx2 **-** Engine: accept every link shape the corpus uses: a bare URL (links: https://…) and a top-level title: url map, besides the two list forms; both engines drop them today (2 entries in the private corpus lose their links). After the experiment's report, since it changes kbx-domain's output against the TS goldens; until then the sync report could flag them
+  - **Priority**: medium
+  - **Created**: 2026-10-13 00:30
+  - **Tags**: domain
+  - **Comments**: cUyk
+
+- [x] ZF8t **-** Adoption: import navi, cheat and pet cheat files into kbx (navi's library crate, Apache-2.0) (ADR 0008)
+  - **Priority**: medium
+  - **Created**: 2026-10-13 14:50
+  - **Tags**: adoption, engine
+  - **Comments**: T8C8
+
+- [x] E78j **-** Adoption: import shell history from Atuin's SQLite database as command entries (ADR 0008)
+  - **Priority**: low
+  - **Created**: 2026-10-13 14:50
+  - **Tags**: adoption, engine
+  - **Comments**: UBkk
+
+- [x] uAa3 **-** Adoption: bundle tldr pages as built-in content so kbx is useful on first launch (CC BY 4.0 attribution) (ADR 0008)
+  - **Priority**: medium
+  - **Created**: 2026-10-13 14:50
+  - **Tags**: adoption, content
+  - **Comments**: pdhi
+
+- [x] 8qUa **-** Notes body: adopt zorite-markdown =0.10.0 (MIT, on kbx's gpui-pre 0.3 line) in ui/entry_view.rs in place of TextView: MarkdownStyle from the design tokens (notes roles, code background), code highlighting through on_highlight with GPUI Kit's SyntaxHighlighter, links through cx.open_url; owner choice 2026-10-13 (Plan 8f Task 5)
+  - **Created**: 2026-10-13 19:52
+  - **Comments**: G37L
+
+- [x] 4hQn **-** Notes bold: **bold** renders regular in the notes body (with TextView and zorite-markdown alike): kbx bundles Inter Regular, Medium, SemiBold and Italic but no Bold; bundle Inter Bold or map bold to SemiBold
+  - **Created**: 2026-10-13 19:52
+  - **Comments**: eXSy
+
+- [x] xGDk **-** Search by title, subtitle, keywords (tags)
+  - **Priority**: low
+  - **Created**: 2026-10-19 13:06
+  - **Tags**: feat
+  - **Comments**: YV4g
+
+- [x] 2DgD **-** Integrate bookmarks with browsers
+  - **Priority**: low
+  - **Created**: 2026-10-19 13:28
+  - **Tags**: feat
+  - **Comments**: 6snR
+
+- [x] 4Gv5 **-** Frecency Sorting
+  - **Priority**: low
+  - **Created**: 2026-10-19 13:03
+  - **Tags**: feat
+  - **Comments**: oUYA
+
+- [x] Mfni **-** Execute commands on terminal
+  - **Priority**: low
+  - **Created**: 2026-10-19 13:10
+  - **Tags**: feat
+  - **Comments**: 4fXr
 
 - [ ] bVkg **-** Review and commit dots' script/catalog_global_skills.py (writes cheats tagged skills from docs/skills.tags.toml; default output overwrites skills.yml, so use --output); skills.yml's tags already match the map
 
@@ -329,44 +398,7 @@
 
 - [ ] MOB4 **-** Plan 8, 17 Toast: restyle the notice (the owner is not happy with it); copy feedback lands meanwhile
 
-- [ ] 3g6H **-** Execute/Run Command: run a command entry in the terminal (proposed in iriskb.augment and iriskb.cursor; executes text from the source files, so decide its safety first)
-  - **Comments**: 8Ylj, 2A23
-
-- [ ] rPyR **-** Notes code blocks: render fenced code in the Body with GPUI Kit's read-only code Editor (line numbers, Clipboard copy), as dbflux's SQL preview does, instead of TextView's code block; needs the notes Markdown split around code blocks
-  - **Comments**: lsQ5
-
 - [ ] miT3 **-** Watch Nohrs (noh-rs/nohrs, Raycast-style GPUI launcher, MIT): when its plugin host ships (0.3.0), check whether kbx-domain could run as a Nohrs plugin
-
-- [ ] Th4B **-** Idea: read massCode's Markdown vault as a second kind of source beside the YAML, so massCode can be the editor and kbx the launcher (owner-approved idea, 2026-10-12; only if a GUI editor is wanted)
-  - **Priority**: low
-  - **Created**: 2026-10-12 23:33
-  - **Tags**: idea
-
-- [ ] CKx2 **-** Engine: accept every link shape the corpus uses: a bare URL (links: https://…) and a top-level title: url map, besides the two list forms; both engines drop them today (2 entries in the private corpus lose their links). After the experiment's report, since it changes kbx-domain's output against the TS goldens; until then the sync report could flag them
-  - **Priority**: medium
-  - **Created**: 2026-10-13 00:30
-  - **Tags**: domain
-
-- [ ] ZF8t **-** Adoption: import navi, cheat and pet cheat files into kbx (navi's library crate, Apache-2.0) (ADR 0008)
-  - **Priority**: medium
-  - **Created**: 2026-10-13 14:50
-  - **Tags**: adoption, engine
-
-- [ ] E78j **-** Adoption: import shell history from Atuin's SQLite database as command entries (ADR 0008)
-  - **Priority**: low
-  - **Created**: 2026-10-13 14:50
-  - **Tags**: adoption, engine
-
-- [ ] uAa3 **-** Adoption: bundle tldr pages as built-in content so kbx is useful on first launch (CC BY 4.0 attribution) (ADR 0008)
-  - **Priority**: medium
-  - **Created**: 2026-10-13 14:50
-  - **Tags**: adoption, content
-
-- [ ] 8qUa **-** Notes body: adopt zorite-markdown =0.10.0 (MIT, on kbx's gpui-pre 0.3 line) in ui/entry_view.rs in place of TextView: MarkdownStyle from the design tokens (notes roles, code background), code highlighting through on_highlight with GPUI Kit's SyntaxHighlighter, links through cx.open_url; owner choice 2026-10-13 (Plan 8f Task 5)
-  - **Created**: 2026-10-13 19:52
-
-- [ ] 4hQn **-** Notes bold: **bold** renders regular in the notes body (with TextView and zorite-markdown alike): kbx bundles Inter Regular, Medium, SemiBold and Italic but no Bold; bundle Inter Bold or map bold to SemiBold
-  - **Created**: 2026-10-13 19:52
 
 - [x] Z5GP **-** Action panel and filter take no keyboard in the running app: after ⌘K (and ⌘P), ↓ and typing reach nothing and ↵ runs the list's Details; the filter's footer keeps the list's keys. UI tests pass (the harness routes keys differently). Found by design:shots, 2026-10-14; More… is not captured until it is fixed
   - **Priority**: high
@@ -394,24 +426,9 @@
   - **Created**: 2026-10-19 13:01
   - **Tags**: feat
 
-- [ ] 4Gv5 **-** Frecency Sorting
-  - **Priority**: low
-  - **Created**: 2026-10-19 13:03
-  - **Tags**: feat
-
-- [ ] xGDk **-** Search by title, subtitle, keywords (tags)
-  - **Priority**: low
-  - **Created**: 2026-10-19 13:06
-  - **Tags**: feat
-
 - [ ] acIS **-** Allow to Install Raycast Extensions
   - **Priority**: low
   - **Created**: 2026-10-19 13:07
-  - **Tags**: feat
-
-- [ ] Mfni **-** Execute commands on terminal
-  - **Priority**: low
-  - **Created**: 2026-10-19 13:10
   - **Tags**: feat
 
 - [ ] 5DNt **-** Allow to execute any CLI on the app. I.E.: brew
@@ -432,11 +449,6 @@
 - [ ] hYFR **-** Limitless quick note taking
   - **Priority**: low
   - **Created**: 2026-10-19 13:27
-  - **Tags**: feat
-
-- [ ] 2DgD **-** Integrate bookmarks with browsers
-  - **Priority**: low
-  - **Created**: 2026-10-19 13:28
   - **Tags**: feat
 
 - [ ] Q8t6 **-** Dictionary integration directly on searchbar
@@ -464,6 +476,8 @@
   - **Created**: 2026-10-27 03:06
   - **Tags**: enhancement
   - **Comments**: uMHg
+
+- [ ] pFXt **-** Font weights: medium and semibold draw as regular, because Inter-Medium.ttf and Inter-SemiBold.ttf name families of their own (Inter Medium, Inter SemiBold); app headings, names and the pane's title are lighter than page 22 (seen in design:shots, 2026-12-29)
 
 # Actors
 
@@ -548,3 +562,18 @@
 - rHRP **-** 2026-11-08: Won't do: the experiment is dropped (owner); the specs, plans and benchmark kit are removed.
 - SAJU **-** 2026-11-08: Won't do: the experiment is dropped (owner); the specs, plans and benchmark kit are removed.
 - wsS8 **-** 2026-12-29: done with GPUI Kit 1.2.0, whose macOS layer is on objc2 and block2; the block patch is removed.
+- DNxr **-** 2026-12-29: done, then removed with the knowledge base; the tests, the screenshots and page 22 use the sample shortcuts instead (ADR 0009).
+- il3R **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- avGD **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- 5Mfv **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- J7NS **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- cUyk **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- T8C8 **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- UBkk **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- pdhi **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- G37L **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- eXSy **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- YV4g **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- 6snR **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- oUYA **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).
+- 4fXr **-** 2026-12-29: Won't do: kbx is the shortcuts app now, and the knowledge base this is for is gone (ADR 0009).

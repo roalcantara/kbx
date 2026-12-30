@@ -1,48 +1,38 @@
 //! The kbx engine.
 //!
-//! The entry model, source file scanning, notes Markdown, the SQLite index and its queries. It has no UI dependency; the
-//! `domain-purity` hk step fails any change that gives it one.
+//! Shortcuts, the five sources they are read from, which can be active together, what clashes, free keys and the plan
+//! of moves. It has no UI dependency; the `domain-purity` hk step fails any change that gives it one.
 //!
-//! Index a sources directory, then search it:
+//! Read a source, judge its shortcuts, then find one by its keys:
 //!
 //! ```
-//! use std::sync::atomic::AtomicBool;
+//! use kbx_domain::board::{Board, Status};
+//! use kbx_domain::contexts::Contexts;
+//! use kbx_domain::find::Query;
+//! use kbx_domain::plan::Plan;
+//! use kbx_domain::read::ghostty;
 //!
-//! use kbx_domain::search::{FilterState, PAGE_SIZE, SearchQuery, search};
-//! use kbx_domain::sync::{open_readonly, sync_knowledge_base};
+//! let read = ghostty::read("keybind = super+t=new_tab\nkeybind = super+w=close_surface\n");
+//! let board = Board::new(read.shortcuts, Contexts::default(), &Plan::default(), Some("Ghostty"));
+//! let query = Query::parse("cmd t");
+//! let found: Vec<_> = board.entries().iter().filter(|entry| query.matches(entry)).collect();
 //!
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let dir = tempfile::tempdir()?;
-//! let (sources, database) = (dir.path().join("sources"), dir.path().join("kbx.db"));
-//! std::fs::create_dir(&sources)?;
-//! let yaml = "commands:\n  docker ps -a:\n    title: List containers\n";
-//! std::fs::write(sources.join("commands.yml"), yaml)?;
-//!
-//! sync_knowledge_base(&sources, &database, &AtomicBool::new(false), |_| {})?;
-//! let query = SearchQuery {
-//!     text: "contain".into(),
-//!     filter: FilterState::default(),
-//!     limit: PAGE_SIZE,
-//!     offset: 0,
-//! };
-//! let rows = search(&open_readonly(&database)?, &query)?;
-//! assert_eq!(rows[0].primary_content, "docker ps -a");
-//! # Ok(())
-//! # }
+//! assert_eq!(found.len(), 1);
+//! assert_eq!(found[0].shortcut.keys.pretty(), "⌘ T");
+//! assert!(!found[0].has(Status::ClashesHere));
 //! ```
 
 #![warn(missing_docs)]
 
-pub use rusqlite::Connection;
-
-pub mod entry;
-pub mod markdown;
-pub mod query;
-pub mod report;
-pub mod row;
-pub mod search;
-pub mod selection;
-pub mod skills;
-pub mod source;
-pub mod sync;
+pub mod board;
+pub mod contexts;
+pub mod find;
+pub mod free;
+pub mod keys;
+pub mod merge;
+pub mod outline;
+pub mod plan;
+pub mod read;
+pub mod scan;
+pub mod shortcut;
 pub mod yaml;

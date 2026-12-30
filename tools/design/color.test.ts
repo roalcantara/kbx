@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { contrast, description, frontMatter, LIGHT_ACCENTS, mix, pill, tagAccent, tint, typeAccent } from './color.ts'
+import { contrast, description, frontMatter, LIGHT_ACCENTS, mix, pill, tint } from './color.ts'
 
 describe('colour arithmetic', () => {
   test('mixes and measures contrast as WCAG does', () => {
@@ -44,18 +44,6 @@ describe('translucent highlights', () => {
 
   test('refuse a target no tint at that opacity can reach', () => {
     expect(() => tint('#FFFFFF', '#000000', 0.2)).toThrow('#FFFFFF')
-  })
-})
-
-describe('accents', () => {
-  test('hash a tag to one accent whatever its case, as kbx does', () => {
-    expect(tagAccent('Git')).toBe(tagAccent('git'))
-    expect(tagAccent('git')).toBe('red') // crates/kbx-app/tests/fixtures/tag-accents.json
-  })
-
-  test('tint the known types, and hash the others', () => {
-    expect(typeAccent('bookmark')).toBe('purple')
-    expect(typeAccent('skill')).toBe(tagAccent('skill'))
   })
 })
 

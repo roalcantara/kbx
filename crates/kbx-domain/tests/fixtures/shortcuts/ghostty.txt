@@ -1,0 +1,6 @@
+keybind = super+shift+comma=reload_config
+keybind = super+==increase_font_size:1
+keybind = ctrl+alt+arrow_left=goto_split:left
+keybind = copy=copy_to_clipboard:mixed
+keybind = paste=paste_from_clipboard
+keybind = super+d=new_split:right

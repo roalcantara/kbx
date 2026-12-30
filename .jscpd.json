@@ -1,6 +1,6 @@
 {
   "path": ["crates"],
-  "ignore": ["**/target/**", "crates/third-party/**"],
+  "ignore": ["**/target/**"],
   "format": ["rust"],
   "threshold": 0,
   "reporters": ["console"],
