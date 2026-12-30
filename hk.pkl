@@ -326,7 +326,7 @@ local baseline_steps = new Mapping<String, Step> {
     // Layout guard: a new top-level folder is a deliberate architectural decision.
     ["root-layout"] {
         // `|| true`: grep finds nothing when the layout is clean, and hk runs steps with pipefail.
-        check = #"extra=$(git ls-files | cut -s -d/ -f1 | sort -u | grep -v -x -E '\.agents|\.claude|\.github|\.mise|crates|docs|tools' || true); [ -z "$extra" ] || { echo "unexpected top-level folder (README, Project Structure): $extra"; exit 1; }"#
+        check = #"extra=$(git ls-files | cut -s -d/ -f1 | sort -u | grep -v -x -E '\.agents|\.claude|\.github|\.mise|Formula|crates|docs|tools' || true); [ -z "$extra" ] || { echo "unexpected top-level folder (README, Project Structure): $extra"; exit 1; }"#
     }
 
 }

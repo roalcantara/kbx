@@ -41,6 +41,8 @@ them and no synonyms.
 | Theme          | A base24 (or base16) colour scheme file in `~/.config/kbx/themes/` (kbx seeds its eight), picked from ⌘K → Theme…, saved as `theme` in config.toml.  | `crates/kbx-app/src/theme.rs`, `crates/kbx-app/assets/themes/`                                   |
 | Editor         | The `editor` command template in config.toml (`zed {file}:{line}`) that Open Where Defined uses; unset, the file's default app.                      | `crates/kbx-app/src/editor.rs`                                                                   |
 | Trace          | `kbx --trace`: the show, keystroke and source latencies the app logs to stderr, without shortcut names.                                              | `crates/kbx-app/src/trace.rs`                                                                    |
+| Service        | Homebrew's login service: it starts kbx hidden (`--background`) at login and again after a crash, not after ⌘Q.                                      | `Formula/kbx.rb`                                                                                 |
+| Instance       | The one kbx that runs. A later start shows its panel and ends.                                                                                       | `crates/kbx-app/src/instance.rs`                                                                 |
 | Package        | `kbx.app`: the release binary in a bundle with no Dock icon, signed ad hoc by `mise run package`.                                                    | `crates/kbx-app/Cargo.toml` (`[package.metadata.packager]`)                                      |
 
 ## Testing

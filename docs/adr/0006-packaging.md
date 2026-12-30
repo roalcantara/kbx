@@ -1,6 +1,6 @@
 # 0006. Packaged as a `.app` by cargo-packager
 
-- Status: accepted
+- Status: accepted; installed by Homebrew since [ADR 0010](0010-installed-by-homebrew.md)
 - Date: 2026-10-09
 
 ## Context
@@ -13,7 +13,7 @@ in the Dock while the panel runs, and it cannot be added to Login Items, signed 
 `cargo-packager` (pinned in `mise.toml`) builds `target/packager/kbx.app` from `[package.metadata.packager]` in
 `crates/kbx-app/Cargo.toml`: bundle id `dev.roalcantara.kbx` (also `kbx_app::APP_ID`, GPUI's app identity),
 `background-app = true` for `LSUIElement`, macOS 13 at least, and `assets/icon.icns`. `mise run package` signs it ad
-hoc; `mise run install` copies it to `~/Applications`. The icon is drawn by `tools/icon/icon.swift` and converted by
+hoc. The icon is drawn by `tools/icon/icon.swift` and converted by
 `tools/icon/icns.sh`, so it can be regenerated.
 
 Writing the `Info.plist` and the bundle layout by hand was the alternative; the packager does both, and also builds

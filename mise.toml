@@ -244,13 +244,39 @@ run = '''
   echo "$out"
 '''
 
+[tasks."release:formula"]
+description = "Point Formula/kbx.rb at a version's app in target/release-assets"
+usage = 'arg "<version>"'
+run = '''
+  #!/usr/bin/env bash
+  set -euo pipefail
+  asset="kbx-$usage_version-macos-arm64.zip"
+  sha="$(shasum -a 256 "target/release-assets/$asset" | cut -d' ' -f1)"
+  url="https://github.com/roalcantara/kbx/releases/download/v$usage_version/$asset"
+  URL="$url" SHA="$sha" perl -pi -e 's/^  url "\K[^"]*/$ENV{URL}/; s/^  sha256 "\K[^"]*/$ENV{SHA}/' Formula/kbx.rb
+  grep -qF "  url \"$url\"" Formula/kbx.rb && grep -qF "  sha256 \"$sha\"" Formula/kbx.rb \
+    || { echo "Formula/kbx.rb has no url and sha256 to set"; exit 1; }
+'''
+
+[tasks."app:stop"]
+description = "Stop the running kbx, Homebrew's service too (it is back at the next login, or with `brew services start kbx`)"
+run = '''
+  #!/usr/bin/env bash
+  set -euo pipefail
+  # Unloaded first: launchd starts a kbx that was killed again.
+  launchctl bootout "gui/$(id -u)/sh.brew.kbx" 2>/dev/null || true
+  pkill -x kbx || true
+  while pgrep -x kbx >/dev/null; do sleep 0.2; done
+'''
+
 [tasks.app]
-description = "Build the panel in release mode and start it; press ⌥K to show it"
+description = "Build the panel in release mode and start it in place of the running one; ⌥K shows it again"
 usage = 'flag "--trace" help="log the show and keystroke latencies to stderr"'
 run = '''
   #!/usr/bin/env bash
   set -euo pipefail
   cargo build --release --locked -p kbx-app
+  mise run app:stop # only one kbx runs: a second start shows the first
   if [ "${usage_trace:-false}" = "true" ]; then exec target/release/kbx --trace; fi
   exec target/release/kbx
 '''
@@ -261,8 +287,7 @@ run = '''
   #!/usr/bin/env bash
   set -euo pipefail
   cargo build --release --locked -p kbx-app
-  pkill -x kbx || true # a running kbx cannot be asked to show itself; a fresh one opens showing the panel
-  while pgrep -x kbx >/dev/null; do sleep 0.2; done
+  mise run app:stop
   mkdir -p tmp
   nohup target/release/kbx >tmp/kbx.log 2>&1 &
   echo "kbx started (pid $!); its output goes to tmp/kbx.log"
@@ -281,19 +306,6 @@ run = '''
   # Ad hoc: enough to run here. Distribution needs a Developer ID and notarization (README).
   codesign --force --sign - target/packager/kbx.app
   echo "target/packager/kbx.app"
-'''
-
-[tasks.install]
-description = "Package kbx.app and install it in ~/Applications; start it from there or at login"
-depends = ["package"]
-run = '''
-  #!/usr/bin/env bash
-  set -euo pipefail
-  mkdir -p ~/Applications
-  pkill -x kbx || true
-  rm -rf ~/Applications/kbx.app
-  cp -R target/packager/kbx.app ~/Applications/
-  echo "installed ~/Applications/kbx.app; open it, then press ⌥K"
 '''
 
 [tasks.outdated]

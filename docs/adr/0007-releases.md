@@ -32,6 +32,7 @@ precede its app, and a draft must be un-drafted.
 
 - A commit's type decides whether it ships: `feat`, `fix` and `perf` release; `ref`, `docs`, `chore` and the rest
   do not.
-- The app is signed ad hoc: macOS asks before the first launch. A Developer ID and notarization would remove that.
+- The app is signed ad hoc: macOS refuses a copy downloaded in a browser. Homebrew's formula, which the release also
+  updates, installs it without a question ([ADR 0010](0010-installed-by-homebrew.md)).
 - `mise run release -- --dry-run --no-ci` previews the next release locally (`GITHUB_TOKEN=$(gh auth token)`).
 - GitHub Pages waits until the repository is public or the plan allows it.

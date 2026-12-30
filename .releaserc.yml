@@ -30,9 +30,9 @@ plugins:
   - - '@semantic-release/exec'
     # verifyRelease runs on --dry-run too: CI's plan job reads the next version from here.
     - verifyReleaseCmd: '[ -z "$GITHUB_OUTPUT" ] || echo "version=${nextRelease.version}" >> "$GITHUB_OUTPUT"'
-      prepareCmd: 'mise run release:version ${nextRelease.version}'
+      prepareCmd: 'mise run release:version ${nextRelease.version} && mise run release:formula ${nextRelease.version}'
   - - '@semantic-release/git'
-    - assets: [CHANGELOG.md, Cargo.toml, Cargo.lock]
+    - assets: [CHANGELOG.md, Cargo.toml, Cargo.lock, Formula/kbx.rb]
       message: "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
   - - '@semantic-release/github'
     - assets:
@@ -48,5 +48,5 @@ plugins:
 
         ---
 
-        **Install:** unzip, move `kbx.app` to Applications, then open it once with right-click → Open: it is signed ad
-        hoc, not with a Developer ID, so macOS asks first. Press ⌥K to show the panel.
+        **Install:** `brew tap roalcantara/kbx https://github.com/roalcantara/kbx`, then
+        `brew install roalcantara/kbx/kbx` and `brew services start kbx`. Press ⌥K to show the panel.

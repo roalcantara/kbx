@@ -33,9 +33,10 @@ for the domain vocabulary and [docs/adr](docs/adr) for the decisions.
 **Quickstart.**
 
 ```bash
-mise run setup   # tools, crates, git hooks
-mise run install # build kbx.app and copy it to ~/Applications
-open ~/Applications/kbx.app
+brew tap roalcantara/kbx https://github.com/roalcantara/kbx
+brew install roalcantara/kbx/kbx
+brew install --cask hitpoint-hi/tap/keyclash # reads macOS's and most apps' shortcuts
+brew services start kbx                      # now and at every login, in the background
 ```
 
 Then press **⌥K** anywhere to open the panel. kbx reads the shortcuts by itself; the front app's come first.
@@ -57,8 +58,15 @@ Then press **⌥K** anywhere to open the panel. kbx reads the shortcuts by itsel
 
 Search only modifiers, such as `cmd shift`, and the free keys with them come first.
 
-kbx has no Dock icon: it lives behind ⌥K until you quit it. To start it at login, add `~/Applications/kbx.app` in
-System Settings › General › Login Items. If another app holds ⌥K, kbx says so when it opens.
+In a Brewfile, two lines install kbx, start it and restart it after an update:
+
+```ruby
+tap "roalcantara/kbx", "https://github.com/roalcantara/kbx"
+brew "roalcantara/kbx/kbx", trusted: true, restart_service: :changed
+```
+
+kbx has no Dock icon: it lives behind ⌥K until you quit it, and the service starts it again at the next login or after a
+crash. Only one runs: starting `kbx` again shows its panel. If another app holds ⌥K, kbx opens and says so.
 
 **Where the shortcuts come from.** Each source is optional: one that is missing or fails is named in the footer, and the
 others still load.
@@ -78,22 +86,26 @@ others still load.
 **Working on it.**
 
 ```bash
-mise run gate # every quality gate, stopping at the first failure
-mise run app  # build and start the panel from the terminal (then ⌥K); --trace logs its latencies
+mise run setup # tools, crates, git hooks
+mise run gate  # every quality gate, stopping at the first failure
+mise run app   # build kbx and start it in place of the running one; --trace logs its latencies
 ```
 
-`mise run package` builds `target/packager/kbx.app` and signs it ad hoc, which is enough for this machine. To give it
-to someone else, sign it with a Developer ID and notarize it (`codesign --options runtime`, `xcrun notarytool`);
-Gatekeeper refuses an ad hoc signature from another machine.
+`mise run app` stops the installed kbx first; `brew services start kbx` brings it back.
+
+`mise run package` builds `target/packager/kbx.app` and signs it ad hoc. Homebrew's formula installs it without a
+question; a copy downloaded in a browser is refused by Gatekeeper, which wants a Developer ID and notarization
+(`codesign --options runtime`, `xcrun notarytool`).
 
 ## Project Structure
 
-Three folders at the root, each named by a widely used convention; the `root-layout` hk step fails on a fourth.
+Four folders at the root, each named by a widely used convention; the `root-layout` hk step fails on a fifth.
 
 ```text
 crates/                     Rust code
   kbx-domain/                  the engine; tests/fixtures/ holds the sample shortcuts
   kbx-app/                     the GPUI Kit app (assets/catalog.toml: actions, keys, words, contexts)
+Formula/                    Homebrew's formula: the released app and its login service (ADR 0010)
 docs/                       adr/, doctrine/, guides/
 tools/                      developer tooling
   graph/                      code graphs for agents: CRG, Gortex, Graphify (see its README)
@@ -130,8 +142,8 @@ tools/                      developer tooling
 | `mise run graph setup`                                | initialize the code graphs for agents (CRG, Gortex, Graphify)                    |
 | `mise doctor project`                                 | verify toolchain, code graph health and secrets                                  |
 | `mise run gate`                                       | all gates in order; `--fast` runs tests and clippy only                          |
-| `mise run package`                                    | build and sign `kbx.app`; `install` copies it to ~/Applications                  |
-| `mise run show`                                       | (re)start kbx in the background with the panel showing, without ⌥K               |
+| `mise run package`                                    | build and sign `kbx.app` in `target/packager`                                    |
+| `mise run show`                                       | (re)start kbx with the panel showing, without ⌥K                                 |
 | `mise run tags:suggest` / `tags:apply` / `tags:check` | propose, apply and check tag merges in a notes folder (tag conventions doctrine) |
 | `mise run ci`                                         | what CI checks: the gate on macOS, `ci:lint` and `ci:test` elsewhere             |
 | `mise run release -- --dry-run --no-ci`               | preview the next release (`GITHUB_TOKEN=$(gh auth token)`)                       |
@@ -141,9 +153,9 @@ tools/                      developer tooling
 Commits follow Conventional Commits with a sentence-case subject; hk checks the message.
 
 **Releases.** Every push to `main` is checked on GitHub Actions, and one with a `feat`, `fix` or `perf` commit is released:
-semantic-release picks the version, updates [CHANGELOG.md](CHANGELOG.md), tags it and publishes a
-[GitHub Release](https://github.com/roalcantara/kbx/releases) with `kbx.app` for Apple silicon. The app is signed ad hoc:
-open it the first time with right-click → Open. How and why: [ADR 0007](docs/adr/0007-releases.md).
+semantic-release picks the version, updates [CHANGELOG.md](CHANGELOG.md) and the formula, tags it and publishes a
+[GitHub Release](https://github.com/roalcantara/kbx/releases) with `kbx.app` for Apple silicon. How and why:
+[ADR 0007](docs/adr/0007-releases.md) and [ADR 0010](docs/adr/0010-installed-by-homebrew.md).
 
 ## Coding Standards
 

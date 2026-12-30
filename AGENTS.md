@@ -14,6 +14,7 @@ The layout and the rule for each folder: [README, "Project Structure"](README.md
 - `tools/graph/`: code graphs for agents (CRG, Gortex, Graphify); use them before a broad search: tools/graph/README.md
 - `tools/tags/`: the tag tools (suggest, apply, check) for a folder of YAML notes, not used by kbx itself; rules in
   `docs/doctrine/tag-conventions.doctrine.md`
+- `Formula/kbx.rb`: Homebrew's formula and login service; each release sets its `url` and `sha256`, never by hand
 - `docs/`: ADRs and guides; `docs/doctrine/`: principles to load when a change matches their
   `applies_to`
 - `PRODUCT.md`: what kbx is for, its users and principles; `DESIGN.md`: its visual design. Read DESIGN.md before any
