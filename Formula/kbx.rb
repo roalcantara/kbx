@@ -3,8 +3,8 @@
 class Kbx < Formula
   desc "Panel with every keyboard shortcut on the Mac, their clashes and the free keys"
   homepage "https://github.com/roalcantara/kbx"
-  url "https://github.com/roalcantara/kbx/releases/download/v0.6.1/kbx-0.6.1-macos-arm64.zip"
-  sha256 "b96b42a46d2dfe9acca995f065c3052ad018e38699bc08963923f14ec1a1453b"
+  url "https://github.com/roalcantara/kbx/releases/download/v1.0.0/kbx-1.0.0-macos-arm64.zip"
+  sha256 "754dae444f37ab6b1b122c07f5893d8ca52bc42734b78bba065f5bd1e8f1375f"
   license "MIT"
 
   depends_on arch: :arm64

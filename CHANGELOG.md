@@ -2,6 +2,46 @@
 
 Every release of kbx, written by semantic-release from the commit messages (docs/adr/0007-releases.md).
 
+## [1.0.0](https://github.com/roalcantara/kbx/compare/v0.6.1...v1.0.0) (2026-12-30)
+
+### ⚠ BREAKING CHANGES
+
+* kbx no longer searches a knowledge base. `--sync`, the
+  entry types and the `sources_path`, `tag_images_path` and
+  `skills_command` settings are gone; an old setting is ignored with a
+  notice. The index, `~/Library/Application Support/kbx/kbx.db`, is no
+  longer read and can be deleted.
+
+* Remove the knowledge base ([cfe6dad](https://github.com/roalcantara/kbx/commit/cfe6dadafec5da9228e31986cb45ac84110e9fc0))
+
+### Features
+
+* Act on a shortcut from the action panel ([6dd0375](https://github.com/roalcantara/kbx/commit/6dd0375f79c4556711a5cdc9d49431ac1c3b077a))
+* Collapse and expand an app with the arrow keys ([815a35c](https://github.com/roalcantara/kbx/commit/815a35cf7ac0409bbe499b0f83b0d8dac10c3447))
+* **domain:** Judge clashes by where shortcuts are active ([a92b4d7](https://github.com/roalcantara/kbx/commit/a92b4d7814344eca03679e7f810e4fe293738528))
+* **domain:** Keep a plan of moves ([6a3150f](https://github.com/roalcantara/kbx/commit/6a3150f9f9bd6ec306d4bffa56142b7be6270f50))
+* **domain:** Lay out shortcuts by app ([5762fbd](https://github.com/roalcantara/kbx/commit/5762fbd19e991895f2821ce1dd55fde2a6f1ef70))
+* **domain:** Read keys from every source's spelling ([7a1d38f](https://github.com/roalcantara/kbx/commit/7a1d38f0cec9f53c5d4b4b70dba2ed4dfafd42f3))
+* **domain:** Read shortcuts from the five sources ([c5dc071](https://github.com/roalcantara/kbx/commit/c5dc071a49f270370d5eb3c957a8dfd0b19c6ffd))
+* **domain:** Search shortcuts by name and keys ([04a5b25](https://github.com/roalcantara/kbx/commit/04a5b255dfa57c130d52b6199ba1f2f321aa47f1))
+* Draw shortcut rows and app headings ([336f637](https://github.com/roalcantara/kbx/commit/336f63707a9684a20cdc14f3a72ad40da0739c6e))
+* Explain a shortcut's clashes in its details ([2ee0567](https://github.com/roalcantara/kbx/commit/2ee056771e5150e3a044072b96bac9b177efe0aa))
+* Filter shortcuts by app and status ([12bc890](https://github.com/roalcantara/kbx/commit/12bc890adaf176b8f6c8383c0500b3dedf9aa7b9))
+* Install kbx with Homebrew, running from login ([4c61294](https://github.com/roalcantara/kbx/commit/4c6129438531c57cddbe0804fa54cb97986b4e3f))
+* List every shortcut by app ([64de8fe](https://github.com/roalcantara/kbx/commit/64de8fe8bbaa50889f419055b7509cf6ebebfccf))
+* Merge the sources into one list of shortcuts ([cd3beb4](https://github.com/roalcantara/kbx/commit/cd3beb4f58337c5ca451ecb44c806aa4cd840c9f))
+* Plan moves and copy the list of changes ([f05c4b3](https://github.com/roalcantara/kbx/commit/f05c4b3346698d6eec37f43ac183fda6e83b0bf4))
+* Scan the sources and cache the result ([8f6494f](https://github.com/roalcantara/kbx/commit/8f6494fae759ee4219aa2db15e00818950a2ffde))
+* Show every shortcut, the front app's first ([b859c3c](https://github.com/roalcantara/kbx/commit/b859c3ceb0def6fec16028fcec5c2422501a65f6))
+* Start hidden, and run only once ([b705d1c](https://github.com/roalcantara/kbx/commit/b705d1c898529d6ab56870a4f8e6b04b475a3b54))
+
+### Bug Fixes
+
+* Count the tags in the folder, not in the index ([d412409](https://github.com/roalcantara/kbx/commit/d412409e66b165e9aae2c4a953329b2be0fbcc9e))
+* Finish a refresh whatever its last source does ([f81fa8b](https://github.com/roalcantara/kbx/commit/f81fa8b36964cc011af7f0988aff943c65573b6d))
+* Make the panel work as its approved page shows ([6e22289](https://github.com/roalcantara/kbx/commit/6e22289cc192d483bdacc3f2180e883a74191a59))
+* Render app icons as 8-bit sRGB PNGs ([a3d996c](https://github.com/roalcantara/kbx/commit/a3d996c1ad8550c292c761a0a970cb5601ddeefd))
+
 ## [0.6.1](https://github.com/roalcantara/kbx/compare/v0.6.0...v0.6.1) (2026-12-29)
 
 ### Bug Fixes
